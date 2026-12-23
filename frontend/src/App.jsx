@@ -1,10 +1,15 @@
 import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
 import LandingPage from "./pages/LandingPage";
+import NotFoundPage from "./pages/NotFoundPage";
+import ThemeToggle from "./components/ThemeToggle";
 
 function PlaceholderPage({ title }) {
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
       <div className="bg-white border border-slate-200 rounded-xl p-8 text-center max-w-md w-full">
+        <div className="flex justify-end mb-4">
+          <ThemeToggle />
+        </div>
         <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
         <p className="text-sm text-slate-600 mt-2">
           This page will be built on its own branch next.
@@ -41,13 +46,10 @@ function App() {
         />
         <Route path="/profile" element={<PlaceholderPage title="Profile" />} />
         <Route
-          path="/privacy"
-          element={<PlaceholderPage title="Privacy Policy" />}
-        />
-        <Route
           path="/admin/login"
           element={<PlaceholderPage title="Admin Log In" />}
         />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
   );
