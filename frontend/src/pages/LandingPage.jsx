@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 
-// Empty until real approved reviews are fetched from GET /api/feedback/approved
+// Empty until approved reviews are fetched from GET /api/feedback/approved
 const feedbackList = [];
 
 function LandingPage() {
@@ -10,14 +10,17 @@ function LandingPage() {
     <div className="page-wrapper bg-white">
       <Navbar />
 
-      <main className="flex-1">
+      <main className="main-content">
         {/* HERO SECTION */}
-        <section id="overview" className="hero-section bg-white border-b border-slate-100">
+        <section
+          id="overview"
+          className="hero-section bg-white border-b border-slate-100"
+        >
           <div className="page-container">
             <div className="hero-layout">
               {/* Left copy */}
               <div className="hero-copy">
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold uppercase tracking-wider">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-wider">
                   <svg
                     className="w-3.5 h-3.5 shrink-0"
                     viewBox="0 0 24 24"
@@ -30,19 +33,21 @@ function LandingPage() {
 
                 <h1 className="hero-title mt-5 font-bold text-slate-900">
                   Work With Your Spreadsheets in{" "}
-                  <span className="text-blue-600">Plain English.</span>
+                  <span className="hero-highlight text-blue-600">
+                    Plain English.
+                  </span>
                 </h1>
 
-                <p className="mt-5 text-base text-slate-600 leading-relaxed max-w-xl">
+                <p className="hero-subtitle mt-5 text-slate-600">
                   Import Excel or CSV, verify the database schema, and ask
                   questions in plain English. Querra shows the SQL and returns a
                   table you can export.
                 </p>
 
                 <div className="hero-actions">
-                  <Link
-                    to="/signup"
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+                  <a
+                    href="#get-started"
+                    className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700"
                   >
                     <span>Get Started</span>
                     <svg
@@ -58,16 +63,16 @@ function LandingPage() {
                         d="M5 12h14m-6-6l6 6-6 6"
                       />
                     </svg>
-                  </Link>
+                  </a>
                   <a
                     href="#features"
-                    className="inline-flex items-center justify-center px-6 py-3 text-sm font-semibold text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
+                    className="inline-flex items-center justify-center px-7 py-3.5 text-base font-semibold text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
                   >
                     Explore Features
                   </a>
                 </div>
 
-                <div className="mt-6 flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-600">
+                <div className="mt-6 flex items-center gap-2 text-sm font-medium text-slate-600">
                   <svg
                     className="w-4 h-4 text-emerald-600 shrink-0"
                     fill="none"
@@ -87,7 +92,7 @@ function LandingPage() {
 
               {/* Right spreadsheet + SQL preview card */}
               <div className="hero-preview-shell hero-grid-bg">
-                <div className="hero-preview-card bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                     <div className="flex items-center gap-2.5">
                       <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
@@ -108,7 +113,7 @@ function LandingPage() {
                       </span>
                     </div>
 
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
                       <span>Excel preview</span>
                     </span>
@@ -161,7 +166,7 @@ function LandingPage() {
                           <td className="py-2 px-3 border-r border-slate-200">
                             MCA
                           </td>
-                          <td className="py-2 px-3 font-semibold text-blue-600 bg-blue-50/60 ring-2 ring-inset ring-blue-500">
+                          <td className="py-2 px-3 font-semibold text-blue-600 bg-blue-50 ring-2 ring-inset ring-blue-500">
                             42
                           </td>
                         </tr>
@@ -200,7 +205,7 @@ function LandingPage() {
                   </div>
 
                   {/* Prompt input bar */}
-                  <div className="preview-prompt-bar shadow-xs">
+                  <div className="preview-prompt-bar">
                     <div className="preview-prompt-text">
                       <svg
                         className="w-4 h-4 text-emerald-600 shrink-0"
@@ -209,7 +214,7 @@ function LandingPage() {
                       >
                         <path d="M12 2l2.1 6.4L20.5 10.5l-6.4 2.1L12 19l-2.1-6.4L3.5 10.5l6.4-2.1L12 2z" />
                       </svg>
-                      <span className="text-xs sm:text-sm font-semibold text-slate-800">
+                      <span className="text-sm font-semibold text-slate-800">
                         Show students with more than 30 marks
                       </span>
                     </div>
@@ -233,10 +238,10 @@ function LandingPage() {
 
                   {/* Dark SQL preview */}
                   <div className="preview-sql-box">
-                    <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
                       Generated SQL
                     </p>
-                    <p className="mt-1 font-mono text-xs text-slate-100 whitespace-pre-wrap break-words">
+                    <p className="sql-code-text mt-1">
                       {"SELECT * FROM mca_marks WHERE Marks > 30;"}
                     </p>
                   </div>
@@ -259,7 +264,7 @@ function LandingPage() {
                       </svg>
                       <span>2 students matched in this preview</span>
                     </div>
-                    <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">
+                    <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider">
                       Result
                     </span>
                   </div>
@@ -272,19 +277,19 @@ function LandingPage() {
         {/* 01 / HOW IT WORKS */}
         <section id="how-it-works" className="section-block bg-white">
           <div className="page-container">
-            <p className="text-[11px] font-bold text-blue-600 uppercase tracking-wider">
+            <p className="text-xs font-bold text-blue-600 uppercase tracking-wider">
               01 / How It Works
             </p>
             <h2 className="section-heading mt-2 font-bold text-slate-900">
               From spreadsheet to answer.
             </h2>
-            <p className="mt-2.5 text-sm sm:text-base text-slate-600">
+            <p className="mt-2.5 text-base text-slate-600">
               A simple workflow, from the file you already have to the table you
               need.
             </p>
 
             <div className="steps-grid">
-              <div className="bg-slate-50/70 border border-slate-200 rounded-2xl p-6">
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6">
                 <div className="flex items-center justify-between gap-2 mb-5">
                   <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                     <svg
@@ -301,7 +306,7 @@ function LandingPage() {
                       />
                     </svg>
                   </div>
-                  <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                     Step 01
                   </span>
                 </div>
@@ -314,7 +319,7 @@ function LandingPage() {
                 </p>
               </div>
 
-              <div className="bg-slate-50/70 border border-slate-200 rounded-2xl p-6">
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6">
                 <div className="flex items-center justify-between gap-2 mb-5">
                   <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                     <svg
@@ -329,7 +334,7 @@ function LandingPage() {
                       <line x1="9" y1="10" x2="9" y2="20" />
                     </svg>
                   </div>
-                  <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                     Step 02
                   </span>
                 </div>
@@ -342,7 +347,7 @@ function LandingPage() {
                 </p>
               </div>
 
-              <div className="bg-slate-50/70 border border-slate-200 rounded-2xl p-6">
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6">
                 <div className="flex items-center justify-between gap-2 mb-5">
                   <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
                     <svg
@@ -353,7 +358,7 @@ function LandingPage() {
                       <path d="M12 2l2.1 6.4L20.5 10.5l-6.4 2.1L12 19l-2.1-6.4L3.5 10.5l6.4-2.1L12 2z" />
                     </svg>
                   </div>
-                  <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                     Step 03
                   </span>
                 </div>
@@ -370,18 +375,19 @@ function LandingPage() {
         </section>
 
         {/* 02 / FEATURES */}
+        {/* 02 / FEATURES */}
         <section
           id="features"
-          className="section-block bg-slate-50 border-y border-slate-100"
+          className="section-block features-pattern border-y border-slate-200"
         >
           <div className="page-container">
-            <p className="text-[11px] font-bold text-blue-600 uppercase tracking-wider">
+            <p className="text-xs font-bold text-blue-600 uppercase tracking-wider">
               02 / Features
             </p>
             <h2 className="section-heading mt-2 font-bold text-slate-900">
               Everything you need to work with data.
             </h2>
-            <p className="mt-2.5 text-sm sm:text-base text-slate-600">
+            <p className="mt-2.5 text-base text-slate-600">
               Edit, organise, query, and export without leaving your workspace.
             </p>
 
@@ -515,18 +521,18 @@ function LandingPage() {
           </div>
         </section>
 
-        {/* 03 / USER FEEDBACK (Empty state until real feedback exists) */}
+        {/* 03 / USER FEEDBACK */}
         <section id="feedback" className="section-block bg-white">
           <div className="page-container">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-[11px] font-bold text-blue-600 uppercase tracking-wider">
+                <p className="text-xs font-bold text-blue-600 uppercase tracking-wider">
                   03 / User Feedback
                 </p>
                 <h2 className="section-heading mt-2 font-bold text-slate-900">
                   What people say about Querra.
                 </h2>
-                <p className="mt-2.5 text-sm sm:text-base text-slate-600">
+                <p className="mt-2.5 text-base text-slate-600">
                   Approved user feedback will appear here as people start using
                   Querra.
                 </p>
@@ -534,7 +540,7 @@ function LandingPage() {
 
               <Link
                 to="/feedback"
-                className="px-4 py-2 text-sm font-semibold text-blue-600 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors"
+                className="px-4 py-2 text-sm font-semibold text-blue-600 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100"
               >
                 Share Feedback
               </Link>
@@ -566,7 +572,7 @@ function LandingPage() {
                 </p>
                 <Link
                   to="/feedback"
-                  className="inline-block mt-5 px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+                  className="inline-block mt-5 px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700"
                 >
                   Write the First Review
                 </Link>
@@ -576,7 +582,7 @@ function LandingPage() {
                 {feedbackList.map((review) => (
                   <div
                     key={review.id}
-                    className="bg-slate-50/70 border border-slate-200 rounded-2xl p-6 flex flex-col justify-between"
+                    className="bg-slate-50 border border-slate-200 rounded-2xl p-6 flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex items-center gap-0.5 mb-4">
@@ -613,7 +619,7 @@ function LandingPage() {
           </div>
         </section>
 
-        {/* 04 / ABOUT US + CTA */}
+        {/* 04 / ABOUT US + SIGN UP / LOG IN CTA */}
         <section
           id="about"
           className="section-block bg-slate-50 border-t border-slate-100"
@@ -622,7 +628,7 @@ function LandingPage() {
             <div className="about-card">
               <div className="about-layout">
                 <div>
-                  <p className="text-[11px] font-bold text-blue-600 uppercase tracking-wider">
+                  <p className="text-xs font-bold text-blue-600 uppercase tracking-wider">
                     04 / About Us
                   </p>
                   <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
@@ -665,19 +671,19 @@ function LandingPage() {
               </div>
             </div>
 
-            {/* Bottom CTA Banner */}
-            <div className="cta-banner">
-              <p className="text-[11px] font-bold text-blue-400 uppercase tracking-wider">
+            {/* Bottom Sign Up / Log In Section (scroll target for Get Started) */}
+            <div id="get-started" className="cta-banner">
+              <p className="text-xs font-bold text-blue-400 uppercase tracking-wider">
                 Get Started With Querra
               </p>
-              <h2 className="mt-3 text-2xl sm:text-3xl md:text-4xl font-bold text-white tracking-tight max-w-2xl mx-auto">
+              <h2 className="cta-heading mt-3 font-bold text-white max-w-2xl mx-auto">
                 Ready to launch your Querra workspace?
               </h2>
 
               <div className="cta-actions">
                 <Link
                   to="/signup"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-500 transition-colors"
+                  className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-500"
                 >
                   <span>Sign Up</span>
                   <svg
@@ -696,7 +702,7 @@ function LandingPage() {
                 </Link>
                 <Link
                   to="/login"
-                  className="inline-flex items-center justify-center px-6 py-3 text-sm font-semibold text-white bg-slate-800 border border-slate-600 rounded-lg hover:bg-slate-700 transition-colors"
+                  className="inline-flex items-center justify-center px-7 py-3.5 text-base font-semibold text-white bg-slate-800 border border-slate-600 rounded-lg hover:bg-slate-700"
                 >
                   Log In
                 </Link>
