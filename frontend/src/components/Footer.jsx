@@ -10,16 +10,16 @@ function Footer() {
         </div>
 
         <div className="footer-links text-sm text-slate-600">
-          <a href="#overview" className="hover:text-blue-600 transition-colors">
+          <a href="/#overview" className="hover:text-blue-600">
             Overview
           </a>
-          <a href="#features" className="hover:text-blue-600 transition-colors">
+          <a href="/#features" className="hover:text-blue-600">
             Features
           </a>
-          <a href="#feedback" className="hover:text-blue-600 transition-colors">
+          <a href="/#feedback" className="hover:text-blue-600">
             Feedback
           </a>
-          <a href="#about" className="hover:text-blue-600 transition-colors">
+          <a href="/#about" className="hover:text-blue-600">
             About Us
           </a>
         </div>
