@@ -1,62 +1,46 @@
-@import "tailwindcss";
-
-@theme {
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    "Liberation Mono", monospace;
-}
-
-html {
-  scroll-behavior: smooth;
-  font-family: var(--font-sans);
-}
-
-body {
-  font-family: var(--font-sans);
-  overflow-x: clip;
-}
-
 .page-wrapper {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  overflow-x: clip;
 }
 
-/* Shared page container and section spacing */
+.main-content {
+  flex: 1;
+}
+
+/* Container stays balanced when zooming in or out */
 .page-container {
-  width: 100%;
-  max-width: 1280px;
+  width: 92%;
+  max-width: 1320px;
   margin: 0 auto;
-  padding-left: 36px;
-  padding-right: 36px;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+.hero-section {
+  padding-top: 72px;
+  padding-bottom: 80px;
+  scroll-margin-top: 84px;
 }
 
 .section-block {
   padding-top: 72px;
   padding-bottom: 72px;
-  scroll-margin-top: 68px;
+  scroll-margin-top: 84px;
 }
 
-.hero-section {
-  padding-top: 68px;
-  padding-bottom: 76px;
-  scroll-margin-top: 68px;
-}
-
-/* Navbar */
+/* Simple solid white sticky navbar */
 .site-header {
   position: sticky;
   top: 0;
-  z-index: 50;
-  background-color: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(8px);
+  z-index: 100;
+  width: 100%;
+  background-color: #ffffff;
   border-bottom: 1px solid #e2e8f0;
 }
 
 .navbar-inner {
-  height: 64px;
+  height: 70px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -92,31 +76,41 @@ body {
   display: none;
 }
 
-/* Hero layout */
+/* Hero layout: slightly wider right column for the table preview */
 .hero-layout {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1.05fr;
   gap: 48px;
   align-items: center;
 }
 
 .hero-copy,
-.hero-preview-shell,
-.hero-preview-card {
+.hero-preview-shell {
   min-width: 0;
 }
 
 .hero-title {
-  font-size: 52px;
+  font-size: 56px;
   line-height: 1.08;
-  letter-spacing: -0.025em;
+  letter-spacing: -1px;
+}
+
+/* Keeps "Plain English." together on its own line at every zoom level */
+.hero-highlight {
+  display: block;
+}
+
+.hero-subtitle {
+  font-size: 17px;
+  line-height: 1.6;
+  max-width: 540px;
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   margin-top: 28px;
 }
 
@@ -126,31 +120,31 @@ body {
     linear-gradient(to right, rgba(37, 99, 235, 0.08) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(37, 99, 235, 0.08) 1px, transparent 1px);
   background-size: 28px 28px;
-  border-radius: 24px;
+  border-radius: 22px;
   padding: 24px;
 }
 
+/* Table and SQL scroll sideways instead of breaking the layout on zoom */
 .preview-table-wrap {
   width: 100%;
   overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
 }
 
 .preview-table {
   width: 100%;
-  min-width: 360px;
+  min-width: 340px;
   border-collapse: collapse;
   text-align: left;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .preview-prompt-bar {
   margin-top: 14px;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
-  padding: 10px 12px;
+  padding: 12px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -169,46 +163,59 @@ body {
   margin-top: 12px;
   background-color: #0f172a;
   border-radius: 12px;
-  padding: 12px 16px;
+  padding: 14px 16px;
   overflow-x: auto;
 }
 
-/* Section headings */
+.sql-code-text {
+  font-family: monospace;
+  font-size: 13px;
+  color: #f1f5f9;
+  overflow-wrap: break-word;
+}
+
+/* Section headings and grids */
 .section-heading {
   font-size: 36px;
   line-height: 1.15;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.5px;
 }
 
-/* Cards and grids */
 .steps-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
-  margin-top: 32px;
+  margin-top: 34px;
 }
 
 .features-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 24px;
-  margin-top: 32px;
+  margin-top: 34px;
+}
+
+.feedback-empty-card {
+  margin-top: 34px;
+  padding: 48px 24px;
+  text-align: center;
+  border: 1px dashed #cbd5e1;
+  border-radius: 16px;
+  background-color: #f8fafc;
 }
 
 .feedback-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
-  margin-top: 32px;
+  margin-top: 34px;
 }
 
-.feedback-empty-card {
-  margin-top: 32px;
-  padding: 44px 24px;
-  text-align: center;
-  border: 1px dashed #cbd5e1;
-  border-radius: 16px;
+/* Features section background pattern */
+.features-pattern {
   background-color: #f8fafc;
+  background-image: radial-gradient(rgba(37, 99, 235, 0.16) 1.5px, transparent 1.5px);
+  background-size: 22px 22px;
 }
 
 .about-card {
@@ -231,13 +238,28 @@ body {
   gap: 16px;
 }
 
-/* Bottom CTA banner */
+/* Keep grid cards from stretching past their column when zoomed */
+.steps-grid > div,
+.features-grid > div,
+.feedback-grid > div,
+.about-layout > div,
+.team-grid > div {
+  min-width: 0;
+}
+
+/* Bottom Sign Up / Log In section */
 .cta-banner {
   margin-top: 52px;
   background-color: #0f172a;
-  border-radius: 24px;
-  padding: 64px 36px;
+  border-radius: 20px;
+  padding: 64px 32px;
   text-align: center;
+  scroll-margin-top: 84px;
+}
+
+.cta-heading {
+  font-size: 36px;
+  line-height: 1.15;
 }
 
 .cta-actions {
@@ -246,7 +268,7 @@ body {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 /* Footer */
@@ -254,7 +276,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 20px;
   padding-top: 28px;
   padding-bottom: 28px;
 }
@@ -274,47 +296,36 @@ body {
   gap: 12px 24px;
 }
 
-/* Tablet breakpoint */
-@media (max-width: 1024px) {
-  .page-container {
-    padding-left: 24px;
-    padding-right: 24px;
+/* Gentle title step-down for medium laptops or 110%-125% zoom */
+@media (max-width: 1200px) {
+  .hero-layout {
+    gap: 32px;
+  }
+
+  .hero-title {
+    font-size: 46px;
+  }
+}
+
+/* Stack 2-column sections cleanly only on tablets or heavy zoom */
+@media (max-width: 920px) {
+  .hero-layout,
+  .about-layout {
+    grid-template-columns: 1fr;
+    gap: 32px;
   }
 
   .hero-section {
-    padding-top: 52px;
+    padding-top: 48px;
     padding-bottom: 56px;
-  }
-
-  .hero-layout {
-    grid-template-columns: 1fr;
-    gap: 36px;
   }
 
   .hero-title {
     font-size: 42px;
   }
-
-  .section-block {
-    padding-top: 56px;
-    padding-bottom: 56px;
-  }
-
-  .section-heading {
-    font-size: 32px;
-  }
-
-  .about-layout {
-    grid-template-columns: 1fr;
-    gap: 28px;
-  }
-
-  .about-card {
-    padding: 32px;
-  }
 }
 
-/* Mobile navigation & medium-small screens */
+/* Mobile navbar and single-column cards */
 @media (max-width: 820px) {
   .navbar-links,
   .navbar-actions {
@@ -329,14 +340,14 @@ body {
     display: block;
     background-color: #ffffff;
     border-top: 1px solid #e2e8f0;
-    padding: 16px 24px 20px;
+    padding: 14px 20px 18px;
   }
 
   .mobile-drawer-actions {
     display: flex;
     gap: 10px;
-    margin-top: 14px;
-    padding-top: 14px;
+    margin-top: 12px;
+    padding-top: 12px;
     border-top: 1px solid #f1f5f9;
   }
 
@@ -345,6 +356,11 @@ body {
   .feedback-grid {
     grid-template-columns: 1fr;
     gap: 16px;
+  }
+
+  .section-heading,
+  .cta-heading {
+    font-size: 28px;
   }
 
   .footer-layout {
@@ -358,19 +374,12 @@ body {
   }
 }
 
-/* Phone breakpoint */
-@media (max-width: 640px) {
+/* Small phones and very heavy zoom */
+@media (max-width: 600px) {
   .page-container {
+    width: 100%;
     padding-left: 16px;
     padding-right: 16px;
-  }
-
-  .mobile-drawer {
-    padding: 14px 16px 18px;
-  }
-
-  .mobile-drawer-actions {
-    flex-direction: column;
   }
 
   .hero-section {
@@ -378,24 +387,34 @@ body {
     padding-bottom: 44px;
   }
 
+  .section-block {
+    padding-top: 44px;
+    padding-bottom: 44px;
+  }
+
   .hero-title {
-    font-size: 32px;
-    line-height: 1.12;
+    font-size: 34px;
   }
 
-  .hero-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .hero-actions a {
-    width: 100%;
-    text-align: center;
+  .hero-subtitle {
+    font-size: 15px;
   }
 
   .hero-grid-bg {
     padding: 14px;
-    border-radius: 18px;
+  }
+
+  .hero-actions,
+  .cta-actions,
+  .mobile-drawer-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hero-actions a,
+  .cta-actions a {
+    width: 100%;
+    text-align: center;
   }
 
   .preview-prompt-bar {
@@ -408,19 +427,6 @@ body {
     justify-content: center;
   }
 
-  .section-block {
-    padding-top: 44px;
-    padding-bottom: 44px;
-  }
-
-  .section-heading {
-    font-size: 26px;
-  }
-
-  .feedback-empty-card {
-    padding: 32px 18px;
-  }
-
   .about-card {
     padding: 22px 18px;
   }
@@ -430,24 +436,6 @@ body {
   }
 
   .cta-banner {
-    margin-top: 36px;
     padding: 40px 20px;
-    border-radius: 18px;
-  }
-
-  .cta-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .cta-actions a {
-    width: 100%;
-  }
-}
-
-/* Very small phones */
-@media (max-width: 380px) {
-  .hero-title {
-    font-size: 28px;
   }
 }
