@@ -18,7 +18,7 @@
   color: #2563eb;
 }
 
-/* Mobile navbar toggle + hamburger wrapper */
+/* Mobile navbar toggle + hamburger wrapper (hidden on desktop) */
 .mobile-controls {
   display: none;
   align-items: center;
@@ -81,7 +81,7 @@ html.dark-mode .theme-toggle-btn:hover {
   color: #fde68a;
 }
 
-/* Navbar & Footer */
+/* Landing Navbar & Footer */
 html.dark-mode .site-header {
   background-color: #0f172a;
   border-bottom-color: #1e293b;
@@ -124,7 +124,7 @@ html.dark-mode .section-block.bg-slate-50 {
   border-color: #1e293b;
 }
 
-/* Features dot pattern in dark mode (swap radial-gradient if you chose grid/stripes) */
+/* Features dot pattern in dark mode */
 html.dark-mode .features-pattern {
   background-color: #0d1526;
   background-image: radial-gradient(
@@ -186,7 +186,7 @@ html.dark-mode .notfound-sql-box {
   border: 1px solid #263554;
 }
 
-/* Cards & CTA */
+/* Landing Cards & CTA */
 html.dark-mode .steps-grid > div,
 html.dark-mode .features-grid > div,
 html.dark-mode .feedback-grid > div,
@@ -226,7 +226,7 @@ html.dark-mode .notfound-code {
   color: #60a5fa;
 }
 
-/* Text colours */
+/* Utility text colours */
 html.dark-mode .text-slate-900 {
   color: #f1f5f9;
 }
@@ -305,7 +305,7 @@ html.dark-mode .hover\:text-blue-700:hover {
   color: #93c5fd;
 }
 
-/* Future forms (Login, Signup, Feedback, Workspace) */
+/* Forms & browser autofill in dark mode */
 html.dark-mode input,
 html.dark-mode textarea,
 html.dark-mode select {
@@ -317,4 +317,156 @@ html.dark-mode select {
 html.dark-mode input::placeholder,
 html.dark-mode textarea::placeholder {
   color: #64748b;
+}
+
+html.dark-mode input:-webkit-autofill,
+html.dark-mode input:-webkit-autofill:hover,
+html.dark-mode input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #f1f5f9;
+  box-shadow: 0 0 0 100px #0f172a inset;
+}
+
+/* ===================================================
+   Auth, AppNavbar & Dashboard Dark Mode
+   =================================================== */
+
+html.dark-mode .auth-page,
+html.dark-mode .app-page,
+html.dark-mode .auth-loading-screen {
+  background-color: #0b1120;
+  color: #e2e8f0;
+}
+
+html.dark-mode .auth-topbar,
+html.dark-mode .app-header,
+html.dark-mode .app-mobile-drawer {
+  background-color: #0f172a;
+  border-color: #1e293b;
+}
+
+html.dark-mode .auth-back-link {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+html.dark-mode .auth-back-link:hover {
+  background-color: #273549;
+  border-color: #475569;
+  color: #93c5fd;
+}
+
+html.dark-mode .app-nav-link,
+html.dark-mode .app-drawer-link,
+html.dark-mode .auth-subheading,
+html.dark-mode .auth-hint,
+html.dark-mode .auth-switch,
+html.dark-mode .auth-footer-note,
+html.dark-mode .app-subtitle,
+html.dark-mode .app-drawer-user,
+html.dark-mode .dash-stat-label,
+html.dark-mode .dash-panel-sub,
+html.dark-mode .dash-empty-text,
+html.dark-mode .dash-quick-text {
+  color: #94a3b8;
+}
+
+html.dark-mode .app-nav-link:hover,
+html.dark-mode .app-nav-link.active,
+html.dark-mode .app-drawer-link.active {
+  color: #60a5fa;
+}
+
+html.dark-mode .app-nav-link.active {
+  border-bottom-color: #60a5fa;
+}
+
+html.dark-mode .auth-card-single,
+html.dark-mode .auth-card-split,
+html.dark-mode .dash-stat-card,
+html.dark-mode .dash-panel,
+html.dark-mode .dash-quick-card {
+  background-color: #131c31;
+  border-color: #1e293b;
+}
+
+html.dark-mode .auth-info-side {
+  background-color: #081226;
+  border-right: 1px solid #1e293b;
+}
+
+html.dark-mode .auth-heading,
+html.dark-mode .app-title,
+html.dark-mode .dash-stat-value,
+html.dark-mode .dash-panel-title,
+html.dark-mode .dash-empty-title,
+html.dark-mode .dash-quick-title {
+  color: #f1f5f9;
+}
+
+html.dark-mode .auth-label {
+  color: #cbd5e1;
+}
+
+html.dark-mode .auth-error-box {
+  background-color: rgba(220, 38, 38, 0.14);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fca5a5;
+}
+
+html.dark-mode .auth-eye-btn {
+  color: #94a3b8;
+}
+
+html.dark-mode .auth-eye-btn:hover {
+  color: #60a5fa;
+}
+
+html.dark-mode .auth-switch a {
+  color: #60a5fa;
+}
+
+html.dark-mode .app-avatar-badge {
+  background-color: rgba(59, 130, 246, 0.2);
+  border-color: rgba(96, 165, 250, 0.35);
+  color: #93c5fd;
+}
+
+html.dark-mode .app-logout-btn,
+html.dark-mode .app-mobile-btn,
+html.dark-mode .dash-secondary-btn {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+html.dark-mode .app-logout-btn:hover {
+  background-color: rgba(220, 38, 38, 0.16);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fca5a5;
+}
+
+html.dark-mode .app-mobile-drawer-actions {
+  border-top-color: #1e293b;
+}
+
+html.dark-mode .dash-empty-box {
+  background-color: #0f172a;
+  border-color: #334155;
+}
+
+html.dark-mode .dash-stat-status {
+  background-color: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: #6ee7b7;
+}
+
+html.dark-mode .dash-quick-card:hover {
+  background-color: #18233c;
+  border-color: #3b82f6;
+}
+
+html.dark-mode .dash-secondary-btn:hover {
+  background-color: #273549;
+  color: #93c5fd;
 }
