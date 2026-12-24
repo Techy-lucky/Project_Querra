@@ -1,15 +1,26 @@
 import os
+from pathlib import Path
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from dotenv import load_dotenv
+from fastapi.responses import JSONResponse
+from database.connection import test_db_connection
 
-load_dotenv()
+ENV_PATH = Path(__file__).resolve().parent / ".env"
+load_dotenv(dotenv_path=ENV_PATH)
 
 app = FastAPI(title="Querra API")
 
+frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
+allowed_origins = [
+    frontend_url,
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=list(set(allowed_origins)),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -17,14 +28,16 @@ app.add_middleware(
 
 
 @app.get("/")
-def read_root():
-    return {"status": "ok", "message": "Querra backend is running"}
+def root():
+    return {"message": "Querra backend is running"}
 
 
 @app.get("/api/health")
 def health_check():
-    return {
-        "status": "ok",
-        "system_db": os.getenv("DB_SYSTEM_NAME", "querra_system"),
-        "data_db": os.getenv("DB_DATA_NAME", "querra_data"),
-    }
+    is_ok, _ = test_db_connection()
+    if is_ok:
+        return {"status": "ok", "database": "connected"}
+    return JSONResponse(
+        status_code=500,
+        content={"status": "error", "database": "connection_failed"},
+    )
