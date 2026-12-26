@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "./landing.css";
 @import "./notfound.css";
+@import "./auth.css";
+@import "./dashboard.css";
 @import "./darkmode.css";
 
 @layer base {
