@@ -167,7 +167,9 @@ export default function WorkspacePage() {
         }
 
         if (Object.keys(loaded).length === 0) {
-          setError("No readable data found in this file (blank sheets skipped).");
+          setError(
+            "No readable data found in this file (blank sheets skipped).",
+          );
           return;
         }
 
@@ -189,7 +191,9 @@ export default function WorkspacePage() {
   function handleLoadPastedData() {
     const trimmed = pasteText.trim();
     if (!trimmed) {
-      setPasteError("Paste copied rows from Excel, Google Sheets, or CSV first.");
+      setPasteError(
+        "Paste copied rows from Excel, Google Sheets, or CSV first.",
+      );
       return;
     }
 
@@ -273,7 +277,7 @@ export default function WorkspacePage() {
   function handleSavePlaceholder() {
     if (!hasData) return;
     setNotice(
-      `Selected sheet "${activeTab}" (${totalRows.toLocaleString()} rows, ${totalCols} columns). Saving to MySQL will be connected in Workspace Part 3.`,
+      `Selected sheet "${activeTab}" (${totalRows.toLocaleString()} rows, ${totalCols} columns). Saving to MySQL will be connected next.`,
     );
   }
 
@@ -284,7 +288,8 @@ export default function WorkspacePage() {
           <div className="ws-eyebrow">Data Workspace</div>
           <h1 className="ws-title">Workspace</h1>
           <p className="ws-subtitle">
-            Import a spreadsheet, review or edit its cells, and query it in plain English.
+            Import a spreadsheet, review or edit its cells, and query it in
+            plain English.
           </p>
         </div>
 
@@ -328,7 +333,7 @@ export default function WorkspacePage() {
                   setPasteError("");
                 }}
               >
-                Paste Data
+                {pasteOpen ? "Hide Paste" : "Paste Data"}
               </button>
 
               {hasData && (
@@ -346,7 +351,11 @@ export default function WorkspacePage() {
               type="button"
               className="ws-btn ws-btn-save"
               disabled={!hasData}
-              title={hasData ? `Save "${activeTab}" to Database` : "Upload or paste data first"}
+              title={
+                hasData
+                  ? `Save "${activeTab}" to Database`
+                  : "Upload or paste data first"
+              }
               onClick={handleSavePlaceholder}
             >
               {saveBtnLabel}
@@ -356,29 +365,35 @@ export default function WorkspacePage() {
           {error && <div className="ws-notice ws-notice-error">{error}</div>}
           {notice && <div className="ws-notice ws-notice-info">{notice}</div>}
 
-          {/* Expandable Paste from Excel Panel */}
-          <div className="ws-paste-box">
-            <button
-              type="button"
-              className="ws-paste-toggle"
-              onClick={() => {
-                setPasteOpen((prev) => !prev);
-                setPasteError("");
-              }}
-            >
-              <span>{pasteOpen ? "▾" : "▸"}</span>
-              <strong>Paste from Excel</strong>
-              <span className="ws-paste-toggle-hint">
-                {pasteOpen
-                  ? "Paste tab-separated or comma-separated rows below."
-                  : "Expand to open a textarea for copied cells."}
-              </span>
-            </button>
+          {/* Paste panel opens only when "Paste Data" button is clicked */}
+          {pasteOpen && (
+            <div className="ws-paste-box">
+              <div
+                className="ws-paste-toggle"
+                style={{ cursor: "default", justifyContent: "space-between" }}
+              >
+                <div>
+                  <strong>Paste from Excel</strong>{" "}
+                  <span className="ws-paste-toggle-hint">
+                    Paste tab-separated or comma-separated rows below.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="ws-pager-btn"
+                  onClick={() => {
+                    setPasteOpen(false);
+                    setPasteError("");
+                  }}
+                >
+                  Close
+                </button>
+              </div>
 
-            {pasteOpen && (
               <div className="ws-paste-body">
                 <textarea
                   className="ws-paste-textarea"
+                  autoFocus
                   placeholder={
                     "Roll_No\tStudent_Name\tDept\tMarks\n101\tAarav Shah\tMCA\t42\n102\tIsha Rao\tMCA\t37"
                   }
@@ -426,8 +441,8 @@ export default function WorkspacePage() {
                   </div>
                 </div>
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           {hasData ? (
             <>
@@ -435,10 +450,13 @@ export default function WorkspacePage() {
                 <div>
                   <span className="ws-preview-title">Spreadsheet preview</span>
                   <span className="ws-preview-meta">
-                    {totalRows.toLocaleString()} rows · {totalCols} columns loaded in browser
+                    {totalRows.toLocaleString()} rows · {totalCols}{" "}
+                    columns loaded in browser
                   </span>
                 </div>
-                <span className="ws-status-pill">Unsaved · Local preview</span>
+                <span className="ws-status-pill">
+                  Unsaved · Local preview
+                </span>
               </div>
 
               <div className="ws-table-scroll">
@@ -578,6 +596,17 @@ export default function WorkspacePage() {
                         className="ws-pager-btn"
                         disabled={rowPage === 0}
                         onClick={() => {
+                          setRowPage(0);
+                          setEditPos(null);
+                        }}
+                      >
+                        First
+                      </button>
+                      <button
+                        type="button"
+                        className="ws-pager-btn"
+                        disabled={rowPage === 0}
+                        onClick={() => {
                           setRowPage(rowPage - 1);
                           setEditPos(null);
                         }}
@@ -599,6 +628,17 @@ export default function WorkspacePage() {
                         }}
                       >
                         Next rows
+                      </button>
+                      <button
+                        type="button"
+                        className="ws-pager-btn"
+                        disabled={rowPage + 1 >= totalRowPages}
+                        onClick={() => {
+                          setRowPage(totalRowPages - 1);
+                          setEditPos(null);
+                        }}
+                      >
+                        Last
                       </button>
                     </div>
                   )}
@@ -636,10 +676,11 @@ export default function WorkspacePage() {
                   )}
 
                   <span className="ws-pager-text">
-                    Select a cell to edit · Showing{" "}
-                    {totalRows > 0 ? rowStart + 1 : 0}–
-                    {Math.min(rowStart + ROWS_PER_PAGE, totalRows)} of{" "}
-                    {totalRows.toLocaleString()} rows
+                    {totalRowPages > 1
+                      ? "Select a cell to edit"
+                      : `Select a cell to edit · Showing ${
+                          totalRows > 0 ? rowStart + 1 : 0
+                        }–${Math.min(rowStart + ROWS_PER_PAGE, totalRows)} of ${totalRows.toLocaleString()} rows`}
                   </span>
                 </div>
               </div>
@@ -648,7 +689,8 @@ export default function WorkspacePage() {
             <div className="ws-empty">
               <p className="ws-empty-title">No spreadsheet loaded yet</p>
               <p className="ws-empty-sub">
-                Upload an .xlsx, .xls, or .csv file, or expand Paste from Excel above to preview and edit cells here.
+                Upload an .xlsx, .xls, or .csv file, or click Paste Data above
+                to preview and edit cells here.
               </p>
             </div>
           )}
@@ -683,15 +725,17 @@ export default function WorkspacePage() {
           {!hasData ? (
             <div className="ws-banner ws-banner-muted">
               Upload or paste a sheet above first. Direct AI querying (up to{" "}
-              {DIRECT_AI_MAX_ROWS.toLocaleString()} rows) will be connected in Workspace Part 2.
+              {DIRECT_AI_MAX_ROWS.toLocaleString()} rows) will be connected in
+              Workspace Part 2.
             </div>
           ) : exceedsDirectLimit ? (
             <div className="ws-banner ws-banner-warn">
               <span>
-                <strong>Large dataset detected</strong> ({totalRows.toLocaleString()}{" "}
-                rows exceeds the {DIRECT_AI_MAX_ROWS.toLocaleString()}-row direct AI
-                limit). Save “{activeTab}” to the database so AI can convert
-                your question to SQL and query MySQL accurately.
+                <strong>Large dataset detected</strong> (
+                {totalRows.toLocaleString()} rows exceeds the{" "}
+                {DIRECT_AI_MAX_ROWS.toLocaleString()}-row direct AI limit). Save
+                “{activeTab}” to the database so AI can convert your
+                question to SQL and query MySQL accurately.
               </span>
               <button
                 type="button"
@@ -704,10 +748,10 @@ export default function WorkspacePage() {
           ) : (
             <div className="ws-banner ws-banner-ready">
               <span>
-                “{activeTab}” has {totalRows.toLocaleString()} rows (within
-                the {DIRECT_AI_MAX_ROWS.toLocaleString()}-row direct AI limit). AI
-                querying will be connected in Workspace Part 2 — saving to MySQL
-                stays optional for small sheets.
+                “{activeTab}” has {totalRows.toLocaleString()} rows
+                (within the {DIRECT_AI_MAX_ROWS.toLocaleString()}-row direct AI
+                limit). AI querying will be connected in Workspace Part 2
+                — saving to MySQL stays optional for small sheets.
               </span>
             </div>
           )}
