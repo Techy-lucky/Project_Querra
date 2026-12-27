@@ -6,6 +6,7 @@ import NotFoundPage from "./pages/NotFoundPage";
 import AppNavbar from "./components/AppNavbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ThemeToggle from "./components/ThemeToggle";
+import WorkspacePage from "./pages/WorkspacePage";
 
 function AppPlaceholderPage({ eyebrow, title, description }) {
   return (
@@ -78,11 +79,10 @@ function App() {
           path="/workspace"
           element={
             <ProtectedRoute>
-              <AppPlaceholderPage
-                eyebrow="Data Workspace"
-                title="Workspace"
-                description="Upload Excel or CSV files, paste cells, edit rows manually, and query your MySQL tables in plain English."
-              />
+              <>
+                <AppNavbar />
+                <WorkspacePage />
+              </>
             </ProtectedRoute>
           }
         />
