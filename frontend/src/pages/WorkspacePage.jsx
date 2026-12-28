@@ -4,7 +4,11 @@ import "../CSS/workspace.css";
 
 const ROWS_PER_PAGE = 50;
 const COLS_PER_PAGE = 15;
+const RES_ROWS_PER_PAGE = 50;
 const DIRECT_AI_MAX_ROWS = 1000;
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000"
+).replace(/\/+$/, "");
 
 function isRowEmpty(row) {
   return row.every((cell) => String(cell ?? "").trim() === "");
@@ -78,6 +82,52 @@ function shortName(text, maxLen = 18) {
   return text.length > maxLen ? text.slice(0, maxLen) + "..." : text;
 }
 
+// Isolated component so typing in the query box never re-renders the grid
+function QueryBar({ onRun, disabled, loading }) {
+  const [question, setQuestion] = useState("");
+
+  function submit() {
+    if (disabled || loading) return;
+    onRun(question);
+  }
+
+function reset(){
+  setQuestion("")
+}
+
+  return (
+    <div className="ws-query-bar">
+      <input
+        type="text"
+        className="ws-query-input"
+        placeholder="Ask a question (or: give me only the SQL query for marks > 30)"
+        value={question}
+        disabled={disabled}
+        onChange={(e) => setQuestion(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") submit();
+        }}
+      />
+      <button
+        type="button"
+        className="ws-btn ws-btn-outline"
+        disabled={disabled || loading || !question}
+        onClick={reset}
+      >
+        Reset
+      </button>
+      <button
+        type="button"
+        className="ws-btn ws-btn-primary"
+        disabled={disabled || loading}
+        onClick={submit}
+      >
+        {loading ? "Running..." : "Run AI Query"}
+      </button>
+    </div>
+  );
+}
+
 export default function WorkspacePage() {
   const [sheets, setSheets] = useState({});
   const [activeTab, setActiveTab] = useState("");
@@ -94,6 +144,12 @@ export default function WorkspacePage() {
 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  const [queryLoading, setQueryLoading] = useState(false);
+  const [queryError, setQueryError] = useState("");
+  const [queryResult, setQueryResult] = useState(null);
+  const [resPage, setResPage] = useState(0);
+  const [copiedSql, setCopiedSql] = useState(false);
 
   const tabNames = Object.keys(sheets);
   const hasData = tabNames.length > 0;
@@ -112,10 +168,27 @@ export default function WorkspacePage() {
   );
   const visibleRows = current.rows.slice(rowStart, rowStart + ROWS_PER_PAGE);
 
+  const isSqlOnly = queryResult?.response_type === "sql_only";
+  const resCols = queryResult?.columns || [];
+  const resRows = queryResult?.rows || [];
+  const totalResPages = Math.max(
+    1,
+    Math.ceil(resRows.length / RES_ROWS_PER_PAGE),
+  );
+  const resStart = resPage * RES_ROWS_PER_PAGE;
+  const visibleResRows = resRows.slice(resStart, resStart + RES_ROWS_PER_PAGE);
+
   const exceedsDirectLimit = hasData && totalRows > DIRECT_AI_MAX_ROWS;
   const saveBtnLabel = hasData
     ? `Save "${shortName(activeTab)}" to Database`
     : "Save to Database";
+
+  function resetQueryState() {
+    setQueryError("");
+    setQueryResult(null);
+    setResPage(0);
+    setCopiedSql(false);
+  }
 
   function applyLoadedSheets(newSheets, sourceName) {
     const firstTab = Object.keys(newSheets)[0];
@@ -127,6 +200,7 @@ export default function WorkspacePage() {
     setEditPos(null);
     setError("");
     setNotice("");
+    resetQueryState();
   }
 
   function handleFileUpload(e) {
@@ -242,6 +316,7 @@ export default function WorkspacePage() {
     setColPage(0);
     setEditPos(null);
     setNotice("");
+    resetQueryState();
   }
 
   function editHead(realColIdx, val) {
@@ -272,13 +347,76 @@ export default function WorkspacePage() {
     setEditPos(null);
     setError("");
     setNotice("");
+    resetQueryState();
   }
 
   function handleSavePlaceholder() {
     if (!hasData) return;
     setNotice(
-      `Selected sheet "${activeTab}" (${totalRows.toLocaleString()} rows, ${totalCols} columns). Saving to MySQL will be connected next.`,
+      `Selected sheet "${activeTab}" (${totalRows.toLocaleString()} rows, ${totalCols} columns). Saving to MySQL will be connected in Workspace Part 3.`,
     );
+  }
+
+  async function handleRunQuery(qText) {
+    const q = qText.trim();
+    if (!hasData) {
+      setQueryError("Upload or paste spreadsheet data first.");
+      return;
+    }
+    if (exceedsDirectLimit) {
+      setQueryError(
+        `"${activeTab}" exceeds the ${DIRECT_AI_MAX_ROWS.toLocaleString()}-row direct AI limit. Save it to MySQL first.`,
+      );
+      return;
+    }
+    if (!q) {
+      setQueryError("Enter a question in plain English first.");
+      return;
+    }
+
+    setQueryLoading(true);
+    setQueryError("");
+    setCopiedSql(false);
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/query/direct`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          table_label: activeTab,
+          headers: current.headers,
+          rows: current.rows,
+          question: q,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || "AI query request failed.");
+      }
+
+      setQueryResult(data);
+      setResPage(0);
+    } catch (err) {
+      console.error(err);
+      setQueryResult(null);
+      if (err.name === "TypeError") {
+        setQueryError(
+          `Cannot reach backend server. Check that FastAPI is running on ${API_BASE_URL}.`,
+        );
+      } else {
+        setQueryError(err.message || "AI query failed.");
+      }
+    } finally {
+      setQueryLoading(false);
+    }
+  }
+
+  function handleCopySql() {
+    if (!queryResult?.sql_hint) return;
+    navigator.clipboard?.writeText(queryResult.sql_hint);
+    setCopiedSql(true);
+    setTimeout(() => setCopiedSql(false), 1500);
   }
 
   return (
@@ -368,13 +506,10 @@ export default function WorkspacePage() {
           {/* Paste panel opens only when "Paste Data" button is clicked */}
           {pasteOpen && (
             <div className="ws-paste-box">
-              <div
-                className="ws-paste-toggle"
-                style={{ cursor: "default", justifyContent: "space-between" }}
-              >
+              <div className="ws-paste-header">
                 <div>
                   <strong>Paste from Excel</strong>{" "}
-                  <span className="ws-paste-toggle-hint">
+                  <span className="ws-paste-hint">
                     Paste tab-separated or comma-separated rows below.
                   </span>
                 </div>
@@ -696,7 +831,7 @@ export default function WorkspacePage() {
           )}
         </section>
 
-        {/* Card 02: Query with AI (placeholder — wired in Part 2) */}
+        {/* Card 02: Query with AI (Direct Gemini for <= 1,000 rows) */}
         <section className="ws-card">
           <div className="ws-card-head">
             <div className="ws-card-head-left">
@@ -704,29 +839,24 @@ export default function WorkspacePage() {
               <div>
                 <h2 className="ws-card-title">Query with AI</h2>
                 <p className="ws-card-sub">
-                  Ask a question in plain English and inspect the generated SQL.
+                  Ask a question in plain English. Add “only SQL
+                  query” if you want SQL instead of rows.
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="ws-query-bar">
-            <input
-              type="text"
-              className="ws-query-input"
-              placeholder="show me students with marks > 30"
-              disabled
-            />
-            <button type="button" className="ws-btn ws-btn-primary" disabled>
-              Run AI Query
-            </button>
-          </div>
+          <QueryBar
+            onRun={handleRunQuery}
+            disabled={!hasData || exceedsDirectLimit}
+            loading={queryLoading}
+          />
 
           {!hasData ? (
             <div className="ws-banner ws-banner-muted">
-              Upload or paste a sheet above first. Direct AI querying (up to{" "}
-              {DIRECT_AI_MAX_ROWS.toLocaleString()} rows) will be connected in
-              Workspace Part 2.
+              Upload or paste a sheet above first. Sheets up to{" "}
+              {DIRECT_AI_MAX_ROWS.toLocaleString()} rows can be queried directly
+              with Gemini without saving.
             </div>
           ) : exceedsDirectLimit ? (
             <div className="ws-banner ws-banner-warn">
@@ -750,9 +880,158 @@ export default function WorkspacePage() {
               <span>
                 “{activeTab}” has {totalRows.toLocaleString()} rows
                 (within the {DIRECT_AI_MAX_ROWS.toLocaleString()}-row direct AI
-                limit). AI querying will be connected in Workspace Part 2
-                — saving to MySQL stays optional for small sheets.
+                limit). Ask a question above — saving to MySQL is optional
+                for this size.
               </span>
+            </div>
+          )}
+
+          {queryError && (
+            <div
+              className="ws-notice ws-notice-error"
+              style={{ marginTop: "12px", marginBottom: 0 }}
+            >
+              {queryError}
+            </div>
+          )}
+
+          {queryResult && (
+            <div className="ws-result-block">
+              {isSqlOnly ? (
+                <div className="ws-sql-box">
+                  <div className="ws-sql-head">
+                    <span>
+                      SUGGESTED SQL ONLY · NOT EXECUTED ON MYSQL ·{" "}
+                      {queryResult.execution_ms} ms
+                    </span>
+                    <button
+                      type="button"
+                      className="ws-sql-copy"
+                      onClick={handleCopySql}
+                    >
+                      {copiedSql ? "Copied" : "Copy SQL"}
+                    </button>
+                  </div>
+                  <pre className="ws-sql-code">{queryResult.sql_hint}</pre>
+                </div>
+              ) : (
+                <>
+                  <div className="ws-result-head">
+                    <span className="ws-result-title">Result</span>
+                    <span className="ws-pager-text">
+                      {resRows.length.toLocaleString()} row
+                      {resRows.length === 1 ? "" : "s"} ·{" "}
+                      {queryResult.execution_ms} ms
+                    </span>
+                  </div>
+
+                  {queryResult.summary && (
+                    <div
+                      className="ws-banner ws-banner-ready"
+                      style={{ marginBottom: "12px" }}
+                    >
+                      <span>{queryResult.summary}</span>
+                    </div>
+                  )}
+
+                  {resCols.length > 0 && (
+                    <>
+                      <div className="ws-table-scroll">
+                        <table className="ws-grid">
+                          <thead>
+                            <tr>
+                              <th className="ws-num-col">#</th>
+                              {resCols.map((col, i) => (
+                                <th key={i}>
+                                  <div className="ws-cell-text" title={col}>
+                                    {col}
+                                  </div>
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {visibleResRows.map((row, rIdx) => (
+                              <tr key={resStart + rIdx}>
+                                <td className="ws-num-col">
+                                  {resStart + rIdx + 1}
+                                </td>
+                                {resCols.map((_, cIdx) => {
+                                  const val = Array.isArray(row)
+                                    ? row[cIdx]
+                                    : "";
+                                  return (
+                                    <td key={cIdx}>
+                                      <div
+                                        className="ws-cell-text"
+                                        title={String(val ?? "")}
+                                      >
+                                        {val !== undefined &&
+                                        val !== null &&
+                                        val !== ""
+                                          ? String(val)
+                                          : "\u00A0"}
+                                      </div>
+                                    </td>
+                                  );
+                                })}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <div className="ws-table-footer">
+                        <span className="ws-pager-text">
+                          Rows {resRows.length > 0 ? resStart + 1 : 0}–
+                          {Math.min(
+                            resStart + RES_ROWS_PER_PAGE,
+                            resRows.length,
+                          )}{" "}
+                          of {resRows.length.toLocaleString()}
+                        </span>
+
+                        {totalResPages > 1 && (
+                          <div className="ws-pager">
+                            <button
+                              type="button"
+                              className="ws-pager-btn"
+                              disabled={resPage === 0}
+                              onClick={() => setResPage(0)}
+                            >
+                              First
+                            </button>
+                            <button
+                              type="button"
+                              className="ws-pager-btn"
+                              disabled={resPage === 0}
+                              onClick={() => setResPage(resPage - 1)}
+                            >
+                              Prev
+                            </button>
+                            <button
+                              type="button"
+                              className="ws-pager-btn"
+                              disabled={resPage + 1 >= totalResPages}
+                              onClick={() => setResPage(resPage + 1)}
+                            >
+                              Next
+                            </button>
+                            <button
+                              type="button"
+                              className="ws-pager-btn"
+                              disabled={resPage + 1 >= totalResPages}
+                              onClick={() => setResPage(totalResPages - 1)}
+                            >
+                              Last
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
             </div>
           )}
         </section>

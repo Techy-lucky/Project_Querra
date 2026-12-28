@@ -211,7 +211,7 @@
   color: #b91c1c;
 }
 
-/* Paste Panel */
+/* Paste Panel (opens only when "Paste Data" is clicked) */
 .ws-paste-box {
   border: 1px solid #e2e8f0;
   border-radius: 8px;
@@ -220,22 +220,17 @@
   overflow: hidden;
 }
 
-.ws-paste-toggle {
-  width: 100%;
+.ws-paste-header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 10px;
   padding: 10px 14px;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  text-align: left;
-  font-family: inherit;
   font-size: 13px;
   color: #0f172a;
 }
 
-.ws-paste-toggle-hint {
+.ws-paste-hint {
   color: #64748b;
   font-weight: 400;
 }
@@ -483,6 +478,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
 }
 
 .ws-pager-btn {
@@ -530,7 +526,7 @@
   margin: 0;
 }
 
-/* Card 02: Query Placeholder */
+/* Card 02: Query Bar & Results */
 .ws-query-bar {
   display: flex;
   align-items: center;
@@ -543,13 +539,25 @@
   flex: 1;
   min-width: 240px;
   padding: 10px 14px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #cbd5e1;
   border-radius: 8px;
-  background-color: #f8fafc;
-  color: #64748b;
+  background-color: #ffffff;
+  color: #0f172a;
   font-size: 14px;
   font-family: inherit;
   box-sizing: border-box;
+}
+
+.ws-query-input:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+
+.ws-query-input:disabled {
+  background-color: #f8fafc;
+  border-color: #e2e8f0;
+  color: #64748b;
+  cursor: not-allowed;
 }
 
 .ws-banner {
@@ -582,7 +590,75 @@
   color: #64748b;
 }
 
-/* Dark mode overrides — match selector with your CSS/darkmode.css if different */
+.ws-sql-box {
+  margin-top: 14px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #1e293b;
+  background-color: #0f172a;
+}
+
+.ws-sql-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background-color: #1e293b;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ws-sql-copy {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid #334155;
+  background-color: #0f172a;
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.ws-sql-copy:hover {
+  background-color: #334155;
+}
+
+.ws-sql-code {
+  margin: 0;
+  padding: 12px 14px;
+  color: #e2e8f0;
+  font-family: Consolas, Monaco, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ws-result-block {
+  margin-top: 16px;
+}
+
+.ws-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.ws-result-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+/* Dark mode overrides — matches ThemeContext (.dark-mode on <html>) */
 .dark-mode .ws-page {
   background-color: #0b1120;
   color: #e2e8f0;
@@ -591,8 +667,9 @@
 .dark-mode .ws-title,
 .dark-mode .ws-card-title,
 .dark-mode .ws-preview-title,
-.dark-mode .ws-paste-toggle,
+.dark-mode .ws-paste-header,
 .dark-mode .ws-empty-title,
+.dark-mode .ws-result-title,
 .dark-mode .ws-grid thead th {
   color: #f1f5f9;
 }
@@ -601,7 +678,7 @@
 .dark-mode .ws-card-sub,
 .dark-mode .ws-preview-meta,
 .dark-mode .ws-pager-text,
-.dark-mode .ws-paste-toggle-hint,
+.dark-mode .ws-paste-hint,
 .dark-mode .ws-empty-sub,
 .dark-mode .ws-grid .ws-num-col {
   color: #94a3b8;
@@ -612,10 +689,17 @@
 .dark-mode .ws-btn-outline,
 .dark-mode .ws-tab,
 .dark-mode .ws-pager-btn,
-.dark-mode .ws-paste-textarea {
+.dark-mode .ws-paste-textarea,
+.dark-mode .ws-query-input {
   background-color: #111827;
   border-color: #1f2937;
   color: #e2e8f0;
+}
+
+.dark-mode .ws-query-input:disabled {
+  background-color: #0f172a;
+  border-color: #1f2937;
+  color: #64748b;
 }
 
 .dark-mode .ws-btn-outline:hover:not(:disabled),
@@ -629,7 +713,6 @@
 .dark-mode .ws-grid thead th,
 .dark-mode .ws-grid .ws-num-col,
 .dark-mode .ws-empty,
-.dark-mode .ws-query-input,
 .dark-mode .ws-banner-muted {
   background-color: #0f172a;
   border-color: #1f2937;
