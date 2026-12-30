@@ -13,8 +13,6 @@ load_dotenv(dotenv_path=ENV_PATH)
 
 app = FastAPI(title="Querra API")
 
-app.include_router(query_router)
-
 frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
 allowed_origins = [
     frontend_url,
@@ -31,6 +29,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(query_router)
 
 
 @app.get("/")

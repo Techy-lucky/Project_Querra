@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS users (
   username VARCHAR(50) NOT NULL UNIQUE,
   email VARCHAR(120) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
+  status ENUM('active', 'blocked') NOT NULL DEFAULT 'active',
+  queries_count INT NOT NULL DEFAULT 0,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -70,4 +72,23 @@ CREATE TABLE IF NOT EXISTS feedback (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CHECK (rating >= 1 AND rating <= 5),
   FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+-- 7. Query execution & AI prompt history (Direct AI, SQL-only, and saved MySQL tables)
+CREATE TABLE IF NOT EXISTS query_history (
+  history_id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  table_id INT NULL,
+  target_name VARCHAR(120) NOT NULL DEFAULT '',
+  mode ENUM('direct_ai', 'mysql', 'sql_only') NOT NULL DEFAULT 'direct_ai',
+  prompt_text TEXT NOT NULL,
+  generated_sql TEXT NULL,
+  row_count INT NOT NULL DEFAULT 0,
+  execution_ms INT NOT NULL DEFAULT 0,
+  status ENUM('success', 'error') NOT NULL DEFAULT 'success',
+  error_message TEXT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_query_history_user_created (user_id, created_at),
+  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+  FOREIGN KEY (table_id) REFERENCES user_tables(table_id) ON DELETE SET NULL
 );

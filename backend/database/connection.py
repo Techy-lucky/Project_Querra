@@ -17,6 +17,9 @@ def get_db_connection():
         user=os.getenv("DB_USER", "root"),
         password=os.getenv("DB_PASSWORD", ""),
         database=os.getenv("DB_NAME", "querra_db"),
+        charset="utf8mb4",
+        connect_timeout=10,
+        autocommit=False,
         cursorclass=pymysql.cursors.DictCursor,
     )
     return connection

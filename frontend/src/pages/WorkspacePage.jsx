@@ -1,6 +1,7 @@
 import { useState } from "react";
 import * as XLSX from "xlsx";
 import "../CSS/workspace.css";
+import { useAuth } from "../context/AuthContext";
 
 const ROWS_PER_PAGE = 50;
 const COLS_PER_PAGE = 15;
@@ -91,9 +92,9 @@ function QueryBar({ onRun, disabled, loading }) {
     onRun(question);
   }
 
-function reset(){
-  setQuestion("")
-}
+  function reset() {
+    setQuestion("");
+  }
 
   return (
     <div className="ws-query-bar">
@@ -129,6 +130,7 @@ function reset(){
 }
 
 export default function WorkspacePage() {
+  const { token } = useAuth();
   const [sheets, setSheets] = useState({});
   const [activeTab, setActiveTab] = useState("");
   const [fileName, setFileName] = useState("");
@@ -359,6 +361,10 @@ export default function WorkspacePage() {
 
   async function handleRunQuery(qText) {
     const q = qText.trim();
+    if (!token) {
+      setQueryError("Session expired. Please log in again.");
+      return;
+    }
     if (!hasData) {
       setQueryError("Upload or paste spreadsheet data first.");
       return;
@@ -381,7 +387,10 @@ export default function WorkspacePage() {
     try {
       const res = await fetch(`${API_BASE_URL}/api/query/direct`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           table_label: activeTab,
           headers: current.headers,
@@ -585,13 +594,11 @@ export default function WorkspacePage() {
                 <div>
                   <span className="ws-preview-title">Spreadsheet preview</span>
                   <span className="ws-preview-meta">
-                    {totalRows.toLocaleString()} rows · {totalCols}{" "}
-                    columns loaded in browser
+                    {totalRows.toLocaleString()} rows · {totalCols} columns
+                    loaded in browser
                   </span>
                 </div>
-                <span className="ws-status-pill">
-                  Unsaved · Local preview
-                </span>
+                <span className="ws-status-pill">Unsaved · Local preview</span>
               </div>
 
               <div className="ws-table-scroll">
@@ -839,8 +846,8 @@ export default function WorkspacePage() {
               <div>
                 <h2 className="ws-card-title">Query with AI</h2>
                 <p className="ws-card-sub">
-                  Ask a question in plain English. Add “only SQL
-                  query” if you want SQL instead of rows.
+                  Ask a question in plain English. Add “only SQL query” if you
+                  want SQL instead of rows.
                 </p>
               </div>
             </div>
@@ -864,8 +871,8 @@ export default function WorkspacePage() {
                 <strong>Large dataset detected</strong> (
                 {totalRows.toLocaleString()} rows exceeds the{" "}
                 {DIRECT_AI_MAX_ROWS.toLocaleString()}-row direct AI limit). Save
-                “{activeTab}” to the database so AI can convert your
-                question to SQL and query MySQL accurately.
+                “{activeTab}” to the database so AI can convert your question to
+                SQL and query MySQL accurately.
               </span>
               <button
                 type="button"
@@ -878,10 +885,9 @@ export default function WorkspacePage() {
           ) : (
             <div className="ws-banner ws-banner-ready">
               <span>
-                “{activeTab}” has {totalRows.toLocaleString()} rows
-                (within the {DIRECT_AI_MAX_ROWS.toLocaleString()}-row direct AI
-                limit). Ask a question above — saving to MySQL is optional
-                for this size.
+                “{activeTab}” has {totalRows.toLocaleString()} rows (within the{" "}
+                {DIRECT_AI_MAX_ROWS.toLocaleString()}-row direct AI limit). Ask
+                a question above — saving to MySQL is optional for this size.
               </span>
             </div>
           )}
