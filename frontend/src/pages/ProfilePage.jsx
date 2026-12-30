@@ -44,6 +44,9 @@ function ProfilePage() {
   const [newPassword, setNewPassword] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [saveSuccess, setSaveSuccess] = useState("");
   const { logout, token } = useAuth();
   const navigate = useNavigate();
 
@@ -80,8 +83,41 @@ function ProfilePage() {
     };
   }, [token]);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    setSaveError("");
+    setSaveSuccess("");
+
+    const updatedFullName = fullName.trim();
+    const updatedEmail = email.trim();
+    if (!updatedFullName || !updatedEmail) {
+      setSaveError("Please enter both your full name and email address.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const data = await apiRequest("/api/profile", {
+        method: "PUT",
+        body: {
+          full_name: updatedFullName,
+          email: updatedEmail,
+        },
+        token,
+      });
+      if (!data?.user) {
+        throw new Error("Updated profile details were not returned by the server.");
+      }
+
+      setProfile(data.user);
+      setFullName(data.user.full_name);
+      setEmail(data.user.email);
+      setSaveSuccess("Your profile has been updated.");
+    } catch (requestError) {
+      setSaveError(requestError.message);
+    } finally {
+      setSaving(false);
+    }
   }
 
   function handlePasswordSubmit(event) {
@@ -152,7 +188,11 @@ function ProfilePage() {
                       className="auth-input mt-1.5"
                       type="text"
                       value={fullName}
-                      onChange={(event) => setFullName(event.target.value)}
+                      onChange={(event) => {
+                        setFullName(event.target.value);
+                        setSaveError("");
+                        setSaveSuccess("");
+                      }}
                     />
                   </div>
 
@@ -200,7 +240,11 @@ function ProfilePage() {
                     className="auth-input mt-1.5"
                     type="email"
                     value={email}
-                    onChange={(event) => setEmail(event.target.value)}
+                    onChange={(event) => {
+                      setEmail(event.target.value);
+                      setSaveError("");
+                      setSaveSuccess("");
+                    }}
                   />
                 </div>
 
@@ -221,11 +265,26 @@ function ProfilePage() {
                   </div>
                 </div>
 
+                {saveError && (
+                  <div className="auth-error-box mt-3" role="alert">
+                    {saveError}
+                  </div>
+                )}
+                {saveSuccess && (
+                  <p
+                    className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700"
+                    role="status"
+                  >
+                    {saveSuccess}
+                  </p>
+                )}
+
                 <button
                   type="submit"
-                  className="dash-primary-btn mt-3 cursor-pointer border-0"
+                  disabled={saving}
+                  className="dash-primary-btn mt-3 cursor-pointer border-0 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Save Changes
+                  {saving ? "Saving..." : "Save Changes"}
                 </button>
               </form>
             </>
