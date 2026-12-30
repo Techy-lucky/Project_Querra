@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from database.connection import test_db_connection
 from routes.auth import router as auth_router
+from routes.profile import router as profile_router
 from routes.query import router as query_router
 
 ENV_PATH = Path(__file__).resolve().parent / ".env"
@@ -31,6 +32,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(profile_router)
 
 
 @app.get("/")
