@@ -42,6 +42,11 @@ function ProfilePage() {
   const [email, setEmail] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordSuccess, setPasswordSuccess] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -120,8 +125,34 @@ function ProfilePage() {
     }
   }
 
-  function handlePasswordSubmit(event) {
+  async function handlePasswordSubmit(event) {
     event.preventDefault();
+    setPasswordError("");
+    setPasswordSuccess("");
+
+    if (!currentPassword || !newPassword) {
+      setPasswordError("Please enter both your current and new password.");
+      return;
+    }
+
+    setPasswordSaving(true);
+    try {
+      await apiRequest("/api/profile/password", {
+        method: "PUT",
+        body: {
+          current_password: currentPassword,
+          new_password: newPassword,
+        },
+        token,
+      });
+      setCurrentPassword("");
+      setNewPassword("");
+      setPasswordSuccess("Your password has been updated.");
+    } catch (requestError) {
+      setPasswordError(requestError.message);
+    } finally {
+      setPasswordSaving(false);
+    }
   }
 
   function handleLogout() {
@@ -206,7 +237,7 @@ function ProfilePage() {
                     <div className="relative mt-1.5">
                       <input
                         id="profile-username"
-                        className="auth-input pr-10"
+                        className="auth-input pr-10 disabled:opacity-100"
                         type="text"
                         value={profile.username}
                         disabled
@@ -304,41 +335,166 @@ function ProfilePage() {
                   >
                     Current Password
                   </label>
-                  <input
-                    id="current-password"
-                    className="auth-input mt-1.5"
-                    type="password"
-                    autoComplete="current-password"
-                    placeholder="Enter current password"
-                    value={currentPassword}
-                    onChange={(event) =>
-                      setCurrentPassword(event.target.value)
-                    }
-                  />
+                  <div className="auth-password-wrap mt-1.5">
+                    <input
+                      id="current-password"
+                      className="auth-input"
+                      type={showCurrentPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      placeholder="Enter current password"
+                      value={currentPassword}
+                      onChange={(event) => {
+                        setCurrentPassword(event.target.value);
+                        setPasswordError("");
+                        setPasswordSuccess("");
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="auth-eye-btn"
+                      onClick={() =>
+                        setShowCurrentPassword(!showCurrentPassword)
+                      }
+                      aria-label={
+                        showCurrentPassword
+                          ? "Hide current password"
+                          : "Show current password"
+                      }
+                      aria-pressed={showCurrentPassword}
+                      title={
+                        showCurrentPassword
+                          ? "Hide current password"
+                          : "Show current password"
+                      }
+                    >
+                      {showCurrentPassword ? (
+                        <svg
+                          aria-hidden="true"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94" />
+                          <path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19" />
+                          <line x1="1" y1="1" x2="23" y2="23" />
+                        </svg>
+                      ) : (
+                        <svg
+                          aria-hidden="true"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 <div>
                   <label htmlFor="new-password" className="auth-label block">
                     New Password
                   </label>
-                  <input
-                    id="new-password"
-                    className="auth-input mt-1.5"
-                    type="password"
-                    autoComplete="new-password"
-                    placeholder="Enter new password"
-                    value={newPassword}
-                    onChange={(event) => setNewPassword(event.target.value)}
-                  />
+                  <div className="auth-password-wrap mt-1.5">
+                    <input
+                      id="new-password"
+                      className="auth-input"
+                      type={showNewPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      placeholder="Enter new password"
+                      value={newPassword}
+                      onChange={(event) => {
+                        setNewPassword(event.target.value);
+                        setPasswordError("");
+                        setPasswordSuccess("");
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="auth-eye-btn"
+                      onClick={() => setShowNewPassword(!showNewPassword)}
+                      aria-label={
+                        showNewPassword
+                          ? "Hide new password"
+                          : "Show new password"
+                      }
+                      aria-pressed={showNewPassword}
+                      title={
+                        showNewPassword
+                          ? "Hide new password"
+                          : "Show new password"
+                      }
+                    >
+                      {showNewPassword ? (
+                        <svg
+                          aria-hidden="true"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94" />
+                          <path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19" />
+                          <line x1="1" y1="1" x2="23" y2="23" />
+                        </svg>
+                      ) : (
+                        <svg
+                          aria-hidden="true"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
+
+              {passwordError && (
+                <div className="auth-error-box mt-3" role="alert">
+                  {passwordError}
+                </div>
+              )}
+              {passwordSuccess && (
+                <p
+                  className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700"
+                  role="status"
+                >
+                  {passwordSuccess}
+                </p>
+              )}
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <button
                   type="submit"
-                  className="dash-secondary-btn cursor-pointer"
+                  disabled={passwordSaving}
+                  className="dash-secondary-btn cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Update Password
+                  {passwordSaving ? "Updating..." : "Update Password"}
                 </button>
                 <button
                   type="button"
