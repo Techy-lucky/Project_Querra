@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import AppNavbar from "../components/AppNavbar";
+import { useAuth } from "../context/AuthContext";
 
 function getInitials(fullName) {
   const words = fullName.trim().split(/\s+/).filter(Boolean);
@@ -15,10 +17,23 @@ function getInitials(fullName) {
 function ProfilePage() {
   const [fullName, setFullName] = useState("Maya Patel");
   const [email, setEmail] = useState("maya@example.com");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const username = "mayapatel";
+  const { logout } = useAuth();
+  const navigate = useNavigate();
 
   function handleSubmit(event) {
     event.preventDefault();
+  }
+
+  function handlePasswordSubmit(event) {
+    event.preventDefault();
+  }
+
+  function handleLogout() {
+    logout();
+    navigate("/", { replace: true });
   }
 
   return (
@@ -134,6 +149,67 @@ function ProfilePage() {
               Save Changes
             </button>
           </form>
+
+          <section className="mt-5 border-t border-slate-200 pt-4">
+            <h2 className="text-sm font-bold text-slate-900">
+              Change Password
+            </h2>
+
+            <form onSubmit={handlePasswordSubmit}>
+              <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="current-password"
+                    className="auth-label block"
+                  >
+                    Current Password
+                  </label>
+                  <input
+                    id="current-password"
+                    className="auth-input mt-1.5"
+                    type="password"
+                    autoComplete="current-password"
+                    placeholder="Enter current password"
+                    value={currentPassword}
+                    onChange={(event) =>
+                      setCurrentPassword(event.target.value)
+                    }
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="new-password" className="auth-label block">
+                    New Password
+                  </label>
+                  <input
+                    id="new-password"
+                    className="auth-input mt-1.5"
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="Enter new password"
+                    value={newPassword}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="submit"
+                  className="dash-secondary-btn cursor-pointer"
+                >
+                  Update Password
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="app-logout-btn"
+                >
+                  Log Out
+                </button>
+              </div>
+            </form>
+          </section>
         </section>
       </main>
     </div>
