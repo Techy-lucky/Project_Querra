@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AppNavbar from "../components/AppNavbar";
 import { useAuth } from "../context/AuthContext";
+import { apiRequest } from "../utils/apiClient";
 
 function getInitials(fullName) {
   const words = fullName.trim().split(/\s+/).filter(Boolean);
@@ -14,14 +15,70 @@ function getInitials(fullName) {
   return `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase();
 }
 
+function formatDate(value) {
+  if (!value) {
+    return "—";
+  }
+
+  const normalizedValue =
+    typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
+      ? `${value}T00:00:00`
+      : value;
+  const date = new Date(normalizedValue);
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+  }).format(date);
+}
+
 function ProfilePage() {
-  const [fullName, setFullName] = useState("Maya Patel");
-  const [email, setEmail] = useState("maya@example.com");
+  const [profile, setProfile] = useState(null);
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
-  const username = "mayapatel";
-  const { logout } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const { logout, token } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    async function loadProfile() {
+      try {
+        const data = await apiRequest("/api/profile", { token });
+        if (!isCancelled) {
+          if (!data?.user) {
+            throw new Error("Profile details were not returned by the server.");
+          }
+          setProfile(data.user);
+          setFullName(data.user.full_name);
+          setEmail(data.user.email);
+          setError("");
+        }
+      } catch (requestError) {
+        if (!isCancelled) {
+          setError(requestError.message);
+        }
+      } finally {
+        if (!isCancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadProfile();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [token]);
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -57,98 +114,122 @@ function ProfilePage() {
             </div>
           </div>
 
-          <div className="mb-6 flex items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-sm font-bold text-blue-600">
-              {getInitials(fullName)}
+          {loading ? (
+            <p className="text-sm text-slate-500" role="status">
+              Loading profile...
+            </p>
+          ) : error ? (
+            <div className="auth-error-box" role="alert">
+              {error}
             </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-900">{fullName}</p>
-              <p className="mt-0.5 text-xs text-slate-500">@{username}</p>
-            </div>
-          </div>
-
-          <form onSubmit={handleSubmit}>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="profile-full-name" className="auth-label block">
-                  Full Name
-                </label>
-                <input
-                  id="profile-full-name"
-                  className="auth-input mt-1.5"
-                  type="text"
-                  value={fullName}
-                  onChange={(event) => setFullName(event.target.value)}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="profile-username" className="auth-label block">
-                  Username
-                </label>
-                <div className="relative mt-1.5">
-                  <input
-                    id="profile-username"
-                    className="auth-input pr-10"
-                    type="text"
-                    value={username}
-                    disabled
-                  />
-                  <svg
-                    aria-hidden="true"
-                    className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <rect x="4" y="10" width="16" height="11" rx="2" />
-                    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-                  </svg>
+          ) : (
+            <>
+              <div className="mb-6 flex items-center gap-3">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-sm font-bold text-blue-600">
+                  {getInitials(fullName)}
                 </div>
-                <p className="mt-1.5 text-xs text-slate-500">
-                  Fixed after registration
-                </p>
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">
+                    {fullName}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    @{profile.username}
+                  </p>
+                </div>
               </div>
-            </div>
 
-            <div className="mt-4">
-              <label htmlFor="profile-email" className="auth-label block">
-                Email Address
-              </label>
-              <input
-                id="profile-email"
-                className="auth-input mt-1.5"
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </div>
+              <form onSubmit={handleSubmit}>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="profile-full-name"
+                      className="auth-label block"
+                    >
+                      Full Name
+                    </label>
+                    <input
+                      id="profile-full-name"
+                      className="auth-input mt-1.5"
+                      type="text"
+                      value={fullName}
+                      onChange={(event) => setFullName(event.target.value)}
+                    />
+                  </div>
 
-            <div className="mt-4 grid grid-cols-1 gap-3 rounded-lg bg-slate-50 px-3 py-2.5 sm:grid-cols-2">
-              <div>
-                <p className="text-xs text-slate-500">Joined</p>
-                <p className="text-xs font-semibold text-slate-800">
-                  Nov 03, 2026
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-slate-500">Last Login</p>
-                <p className="text-xs font-semibold text-slate-800">
-                  Dec 16, 2026
-                </p>
-              </div>
-            </div>
+                  <div>
+                    <label
+                      htmlFor="profile-username"
+                      className="auth-label block"
+                    >
+                      Username
+                    </label>
+                    <div className="relative mt-1.5">
+                      <input
+                        id="profile-username"
+                        className="auth-input pr-10"
+                        type="text"
+                        value={profile.username}
+                        disabled
+                      />
+                      <svg
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <rect x="4" y="10" width="16" height="11" rx="2" />
+                        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                      </svg>
+                    </div>
+                    <p className="mt-1.5 text-xs text-slate-500">
+                      Fixed after registration
+                    </p>
+                  </div>
+                </div>
 
-            <button
-              type="submit"
-              className="dash-primary-btn mt-3 cursor-pointer border-0"
-            >
-              Save Changes
-            </button>
-          </form>
+                <div className="mt-4">
+                  <label htmlFor="profile-email" className="auth-label block">
+                    Email Address
+                  </label>
+                  <input
+                    id="profile-email"
+                    className="auth-input mt-1.5"
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 gap-3 rounded-lg bg-slate-50 px-3 py-2.5 sm:grid-cols-2">
+                  <div>
+                    <p className="text-xs text-slate-500">Joined</p>
+                    <p className="text-xs font-semibold text-slate-800">
+                      {formatDate(profile.created_at)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500">Last Login</p>
+                    <p className="text-xs font-semibold text-slate-800">
+                      {profile.last_login
+                        ? formatDate(profile.last_login)
+                        : "Not recorded yet"}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="dash-primary-btn mt-3 cursor-pointer border-0"
+                >
+                  Save Changes
+                </button>
+              </form>
+            </>
+          )}
 
           <section className="mt-5 border-t border-slate-200 pt-4">
             <h2 className="text-sm font-bold text-slate-900">
