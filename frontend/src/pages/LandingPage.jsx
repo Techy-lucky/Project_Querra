@@ -1,11 +1,33 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
-
-// Empty until approved reviews are fetched from GET /api/feedback/approved
-const feedbackList = [];
+import { apiRequest } from "../utils/apiClient";
 
 function LandingPage() {
+  const [feedbackList, setFeedbackList] = useState(null);
+  const [feedbackError, setFeedbackError] = useState("");
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    apiRequest("/api/feedback/public")
+      .then((data) => {
+        if (!isCancelled) {
+          setFeedbackList(data.feedback);
+        }
+      })
+      .catch((error) => {
+        if (!isCancelled) {
+          setFeedbackError(error.message);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
+
   return (
     <div className="page-wrapper bg-white">
       <Navbar />
@@ -533,8 +555,7 @@ function LandingPage() {
                   What people say about Querra.
                 </h2>
                 <p className="mt-2.5 text-base text-slate-600">
-                  Approved user feedback will appear here as people start using
-                  Querra.
+                  Feedback shared by the Querra community.
                 </p>
               </div>
 
@@ -546,7 +567,13 @@ function LandingPage() {
               </Link>
             </div>
 
-            {feedbackList.length === 0 ? (
+            {feedbackError ? (
+              <p className="mt-6 text-sm text-red-600">{feedbackError}</p>
+            ) : feedbackList === null ? (
+              <p className="mt-6 text-sm text-slate-500">
+                Loading feedback...
+              </p>
+            ) : feedbackList.length === 0 ? (
               <div className="feedback-empty-card">
                 <div className="w-12 h-12 mx-auto rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
                   <svg
@@ -581,7 +608,7 @@ function LandingPage() {
               <div className="feedback-grid">
                 {feedbackList.map((review) => (
                   <div
-                    key={review.id}
+                    key={review.feedback_id}
                     className="bg-slate-50 border border-slate-200 rounded-2xl p-6 flex flex-col justify-between"
                   >
                     <div>
@@ -608,9 +635,11 @@ function LandingPage() {
 
                     <div className="mt-6 flex items-center justify-between gap-2 text-xs">
                       <span className="font-semibold text-blue-600">
-                        {review.handle}
+                        {review.user_name}
                       </span>
-                      <span className="text-slate-500">{review.date}</span>
+                      <span className="text-slate-500">
+                        {new Date(review.created_at).toLocaleDateString()}
+                      </span>
                     </div>
                   </div>
                 ))}

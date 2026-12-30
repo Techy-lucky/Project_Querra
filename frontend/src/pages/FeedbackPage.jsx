@@ -1,15 +1,17 @@
 import { useState } from "react";
 import AppNavbar from "../components/AppNavbar";
+import { useAuth } from "../context/AuthContext";
+import { apiRequest } from "../utils/apiClient";
 
 const MAX_CHARS = 500;
 
 function FeedbackPage() {
- 
+  const { token } = useAuth();
   const [rating, setRating] = useState(0);
   const [message, setMessage] = useState("");
-  const [allowPublic, setAllowPublic] = useState(false);
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   function handleMessageChange(event) {
     const value = event.target.value;
@@ -19,7 +21,7 @@ function FeedbackPage() {
     }
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     if (rating === 0) {
@@ -33,10 +35,21 @@ function FeedbackPage() {
     }
 
     setError("");
-    setSubmitted(true);
-    setRating(0);
-    setMessage("");
-    setAllowPublic(false);
+    setSubmitting(true);
+    try {
+      await apiRequest("/api/feedback/", {
+        method: "POST",
+        body: { rating, comment: message.trim() },
+        token,
+      });
+      setSubmitted(true);
+      setRating(0);
+      setMessage("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -67,7 +80,6 @@ function FeedbackPage() {
           </p>
 
           <form onSubmit={handleSubmit}>
-            
             <label className="block text-sm font-semibold text-slate-900 mb-2">
               Your rating
             </label>
@@ -125,16 +137,6 @@ function FeedbackPage() {
               </span>
             </div>
 
-            <label className="flex items-center gap-2.5 mb-6 text-sm text-slate-900 cursor-pointer">
-              <input
-                type="checkbox"
-                className="w-4 h-4 accent-blue-600 cursor-pointer"
-                checked={allowPublic}
-                onChange={(event) => setAllowPublic(event.target.checked)}
-              />
-              <span>Allow my feedback to appear on the Landing Page</span>
-            </label>
-
             {error && <p className="text-sm text-red-600 mb-3">{error}</p>}
             {submitted && (
               <p className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2.5 mb-4">
@@ -144,9 +146,10 @@ function FeedbackPage() {
 
             <button
               type="submit"
-              className="w-full py-3 px-4 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 cursor-pointer"
+              disabled={submitting}
+              className="w-full py-3 px-4 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
             >
-              Submit Feedback
+              {submitting ? "Submitting..." : "Submit Feedback"}
             </button>
           </form>
         </div>
