@@ -401,6 +401,7 @@ export default function WorkspacePage() {
   const isSqlOnly = responseType === "sql_only";
   const isDataAndSql = responseType === "data_and_sql";
   const isMysqlResult = responseType === "mysql_result";
+  const isGeneralAi = queryResult?.source_mode === "general_ai";
   const showSqlBox =
     (isSqlOnly || isDataAndSql || isMysqlResult) &&
     Boolean(queryResult?.sql_query || queryResult?.sql_hint);
@@ -859,7 +860,7 @@ export default function WorkspacePage() {
     }
   }
 
-  // Run Query driven by Card 02 dropdown
+  // Run Query: Saved MySQL table, General AI (no file), or Direct AI (unsaved file)
   async function handleRunQuery(qText) {
     const q = qText.trim();
     if (!token) {
@@ -873,7 +874,9 @@ export default function WorkspacePage() {
 
     if (isQueryOnSaved) {
       if (!selectedQueryTable) {
-        setQueryError("Selected table could not be found. Refresh and try again.");
+        setQueryError(
+          "Selected table could not be found. Refresh and try again.",
+        );
         return;
       }
 
@@ -913,9 +916,38 @@ export default function WorkspacePage() {
     }
 
     if (!hasData) {
-      setQueryError("Upload a sheet above or choose a saved table from the dropdown.");
+      setQueryLoading(true);
+      setQueryError("");
+      setCopiedSql(false);
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/query/general`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ question: q }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.detail || "AI request failed.");
+        }
+        setQueryResult(data);
+        setResPage(0);
+      } catch (err) {
+        console.error(err);
+        setQueryResult(null);
+        setQueryError(
+          err.name === "TypeError"
+            ? `Cannot reach backend server on ${API_BASE_URL}.`
+            : err.message || "AI request failed.",
+        );
+      } finally {
+        setQueryLoading(false);
+      }
       return;
     }
+
     if (exceedsDirectLimit) {
       setQueryError(
         `"${activeTab}" exceeds the ${DIRECT_AI_MAX_ROWS.toLocaleString()}-row direct AI limit. Save it to MySQL first.`,
@@ -975,10 +1007,10 @@ export default function WorkspacePage() {
   }
 
   const maxHeaderOption = Math.min(9, Math.max(0, allLocalRows.length - 1));
-  const previewSqlTargetDb = userMysqlDb || user?.mysql_db_name || "querra_user";
+  const previewSqlTargetDb =
+    userMysqlDb || user?.mysql_db_name || "querra_user";
   const previewSqlTargetTbl = sanitizeSqlName(saveTableName, "sheet_table");
-  const titleHintDetected =
-    hasData && detectBestHeaderRow(allLocalRows) > 0;
+  const titleHintDetected = hasData && detectBestHeaderRow(allLocalRows) > 0;
 
   return (
     <div className="ws-page">
@@ -1619,7 +1651,7 @@ export default function WorkspacePage() {
                   <p className="ws-empty-title">No spreadsheet loaded yet</p>
                   <p className="ws-empty-sub">
                     Upload an .xlsx, .xls, or .csv file, click Paste Data above,
-                    or pick a saved table in Query with AI below.
+                    or ask General AI / pick a saved table below.
                   </p>
                 </div>
               )}
@@ -1627,7 +1659,7 @@ export default function WorkspacePage() {
           )}
         </section>
 
-        {/* Card 02: Query with AI (dropdown selects unsaved upload OR any saved MySQL table) */}
+        {/* Card 02: Query with AI (General AI with no file, Direct AI, or Saved MySQL table) */}
         <section className="ws-card">
           <div className="ws-card-head">
             <div className="ws-card-head-left">
@@ -1635,9 +1667,9 @@ export default function WorkspacePage() {
               <div>
                 <h2 className="ws-card-title">Query with AI</h2>
                 <p className="ws-card-sub">
-                  Pick a table below and ask in plain English. Add &ldquo;with
-                  SQL&rdquo; for both rows and SQL, or &ldquo;only SQL&rdquo;
-                  for just the query.
+                  Pick a table below or ask general SQL/database questions
+                  without uploading a file. Add &ldquo;with SQL&rdquo; for both
+                  rows and SQL, or &ldquo;only SQL&rdquo; for just the query.
                 </p>
               </div>
             </div>
@@ -1659,7 +1691,7 @@ export default function WorkspacePage() {
               <option value="local">
                 {hasData
                   ? `Current Upload: ${activeTab} (${totalRows.toLocaleString()} rows, unsaved)`
-                  : "Current Upload (no file loaded)"}
+                  : "No file — General AI / SQL Assistant"}
               </option>
               {savedTables.length > 0 && (
                 <optgroup label="Saved MySQL Tables">
@@ -1690,13 +1722,15 @@ export default function WorkspacePage() {
             disabled={
               isQueryOnSaved
                 ? !selectedQueryTable
-                : !hasData || exceedsDirectLimit
+                : hasData && exceedsDirectLimit
             }
             loading={queryLoading}
             placeholder={
               isQueryOnSaved && selectedQueryTable
                 ? `Ask anything about "${selectedQueryTable.table_name}" (partial names like "vedang" work)`
-                : "Ask a question (e.g. show safe students, or add 'and give me sql query also')"
+                : !hasData
+                  ? "Ask Gemini anything (e.g. write a MySQL query, explain JOINs, or convert English to SQL)"
+                  : "Ask a question (e.g. show safe students, or add 'and give me sql query also')"
             }
           />
 
@@ -1712,8 +1746,12 @@ export default function WorkspacePage() {
             </div>
           ) : !hasData ? (
             <div className="ws-banner ws-banner-muted">
-              Upload a sheet above or choose a saved table from the{" "}
-              <strong>Query Table</strong> dropdown.
+              <span>
+                General AI mode is active &mdash; ask SQL questions or convert
+                requirements to MySQL queries without uploading a file. Upload a
+                sheet above or pick a saved table from the{" "}
+                <strong>Query Table</strong> dropdown to query real rows.
+              </span>
             </div>
           ) : exceedsDirectLimit ? (
             <div className="ws-banner ws-banner-warn">
@@ -1778,14 +1816,15 @@ export default function WorkspacePage() {
               {!isSqlOnly && (
                 <div className="ws-result-block">
                   <div className="ws-result-head">
-                    <span className="ws-result-title">Result</span>
+                    <span className="ws-result-title">
+                      {isGeneralAi ? "AI Response" : "Result"}
+                    </span>
                     <span className="ws-pager-text">
-                      {resRows.length.toLocaleString()} row
-                      {resRows.length === 1 ? "" : "s"}
-                      {queryResult.truncated
-                        ? " (showing first 1,000)"
-                        : ""}{" "}
-                      &middot; {queryResult.execution_ms} ms
+                      {isGeneralAi
+                        ? `General AI · ${queryResult.execution_ms} ms`
+                        : `${resRows.length.toLocaleString()} row${resRows.length === 1 ? "" : "s"}${
+                            queryResult.truncated ? " (showing first 1,000)" : ""
+                          } · ${queryResult.execution_ms} ms`}
                     </span>
                   </div>
 
@@ -1794,7 +1833,9 @@ export default function WorkspacePage() {
                       className="ws-banner ws-banner-ready"
                       style={{ marginBottom: "12px" }}
                     >
-                      <span>{queryResult.summary}</span>
+                      <span className="ws-summary-pre">
+                        {queryResult.summary}
+                      </span>
                     </div>
                   )}
 

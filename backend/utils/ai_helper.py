@@ -93,27 +93,29 @@ def rows_to_compact_csv(headers: List[str], rows: List[List[Any]]) -> str:
 
 
 def extract_json_object(raw_text: str) -> Dict[str, Any]:
-    """Parse JSON safely even if extra text or markdown fences surround it."""
+    """Parse JSON safely even if extra text, fences, newlines, or \' appear."""
     cleaned = raw_text.strip()
-    try:
-        parsed = json.loads(cleaned)
-        if isinstance(parsed, dict):
-            return parsed
-    except json.JSONDecodeError:
-        pass
+    cleaned = re.sub(r"^```(?:json|sql)?\s*", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\s*```$", "", cleaned).strip()
 
+    candidates = [cleaned]
     match = re.search(r"\{[\s\S]*\}", cleaned)
-    if not match:
-        raise RuntimeError("AI returned an unreadable format. Please try again.")
+    if match and match.group(0) != cleaned:
+        candidates.append(match.group(0))
 
-    try:
-        parsed = json.loads(match.group(0))
-    except json.JSONDecodeError:
-        raise RuntimeError("AI returned invalid JSON. Please rephrase your question.")
+    for text in candidates:
+        fixed = re.sub(r"(?<!\\)\\'", "'", text)
+        fixed_no_comma = re.sub(r",\s*([}\]])", r"\1", fixed)
+        for attempt in (text, fixed, fixed_no_comma):
+            try:
+                parsed = json.loads(attempt, strict=False)
+                if isinstance(parsed, dict):
+                    return parsed
+            except json.JSONDecodeError:
+                continue
 
-    if not isinstance(parsed, dict):
-        raise RuntimeError("AI response JSON was not an object.")
-    return parsed
+    print("[Querra AI invalid JSON raw]:", repr(raw_text[:600]))
+    raise RuntimeError("AI returned invalid JSON. Please rephrase your question.")
 
 
 def ask_gemini_direct(
@@ -329,10 +331,33 @@ def generate_mysql_query(
     if not raw_text:
         raise RuntimeError("Gemini returned an empty response.")
 
-    parsed = extract_json_object(raw_text)
-    sql_query = str(
-        parsed.get("sql_query") or parsed.get("sql") or parsed.get("sql_hint") or ""
-    ).strip()
+    sql_query = ""
+    try:
+        parsed = extract_json_object(raw_text)
+        sql_query = str(
+            parsed.get("sql_query") or parsed.get("sql") or parsed.get("sql_hint") or ""
+        ).strip()
+    except RuntimeError:
+        cleaned = re.sub(
+            r"^```(?:json|sql)?\s*|\s*```$", "", raw_text.strip(), flags=re.IGNORECASE
+        )
+        key_match = re.search(
+            r'"sql_query"\s*:\s*"(SELECT\b[\s\S]*?)"\s*,?\s*}', cleaned, re.IGNORECASE
+        )
+        if key_match:
+            sql_query = key_match.group(1)
+        else:
+            sel_match = re.search(r"(SELECT\b[\s\S]*?;)", cleaned, re.IGNORECASE)
+            if sel_match:
+                sql_query = sel_match.group(1)
+        sql_query = (
+            sql_query.replace('\\"', '"')
+            .replace("\\'", "'")
+            .replace("\\n", " ")
+            .replace("\\r", " ")
+            .replace("\\t", " ")
+            .strip()
+        )
 
     if not sql_query:
         raise RuntimeError(
@@ -340,3 +365,60 @@ def generate_mysql_query(
         )
 
     return sql_query
+
+
+def ask_gemini_general(question: str) -> Dict[str, Any]:
+    """Answer general AI or SQL conversion questions when no dataset is loaded."""
+    settings = get_ai_settings()
+    api_key = settings["api_key"]
+    model_name = settings["model_name"]
+
+    if not api_key:
+        raise RuntimeError("GEMINI_API_KEY is missing in backend/.env.")
+
+    system_text = (
+        "You are Querra AI, a helpful database, MySQL, and spreadsheet assistant. "
+        "The user has not attached a dataset. Answer their question directly, or convert "
+        "their requirement into a clean MySQL query (for reference only — nothing is executed). "
+        "Reply ONLY with valid JSON containing these exact keys: "
+        '{"summary": "clear plain-text explanation or answer (leave empty ONLY if the user explicitly asks for just SQL with no explanation)", '
+        '"sql_query": "MySQL query ending with a semicolon, or empty string if no SQL is needed"}. '
+        "Never include markdown code fences."
+    )
+
+    client = genai.Client(api_key=api_key)
+    interaction = client.interactions.create(
+        model=model_name,
+        system_instruction=system_text,
+        input=question.strip(),
+        response_format={"type": "text", "mime_type": "application/json"},
+        store=False,
+    )
+
+    raw_text = getattr(interaction, "output_text", "") or ""
+    if not raw_text:
+        raise RuntimeError("Gemini returned an empty response.")
+
+    parsed = extract_json_object(raw_text)
+    summary = str(parsed.get("summary") or "").strip()
+    sql_query = str(
+        parsed.get("sql_query") or parsed.get("sql") or parsed.get("sql_hint") or ""
+    ).strip()
+
+    if not summary and not sql_query:
+        raise RuntimeError("Gemini returned an empty answer. Please rephrase your question.")
+
+    if sql_query and not summary:
+        resp_type = "sql_only"
+    elif sql_query and summary:
+        resp_type = "data_and_sql"
+    else:
+        resp_type = "data"
+
+    return {
+        "response_type": resp_type,
+        "summary": summary,
+        "columns": [],
+        "rows": [],
+        "sql_hint": sql_query,
+    }

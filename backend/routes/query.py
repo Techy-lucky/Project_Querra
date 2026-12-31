@@ -13,7 +13,7 @@ from routes.tables import (
     qualify_table_ref,
     serialize_value,
 )
-from utils.ai_helper import ask_gemini_direct, generate_mysql_query
+from utils.ai_helper import ask_gemini_direct, ask_gemini_general, generate_mysql_query
 
 router = APIRouter(prefix="/api/query", tags=["Query"])
 
@@ -77,6 +77,10 @@ class DirectQueryRequest(BaseModel):
     headers: List[str]
     rows: List[List[Any]]
     question: str = Field(min_length=1, max_length=500)
+
+
+class GeneralQueryRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
 
 
 class SqlQueryRequest(BaseModel):
@@ -319,6 +323,85 @@ def run_direct_query(
     }
 
 
+@router.post("/general")
+def run_general_ai_query(
+    payload: GeneralQueryRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    question = payload.question.strip()
+    if not question:
+        raise HTTPException(status_code=400, detail="Please enter a question.")
+
+    user_id = current_user["user_id"]
+    started = time.perf_counter()
+
+    try:
+        ai_result = ask_gemini_general(question=question)
+    except RuntimeError as exc:
+        elapsed_ms = int((time.perf_counter() - started) * 1000)
+        log_query_history(
+            user_id=user_id,
+            target_name="General_AI",
+            mode="direct_ai",
+            prompt_text=question,
+            generated_sql=None,
+            row_count=0,
+            execution_ms=elapsed_ms,
+            status="error",
+            error_message=str(exc),
+        )
+        raise HTTPException(status_code=500, detail=str(exc))
+    except Exception as exc:
+        elapsed_ms = int((time.perf_counter() - started) * 1000)
+        err_text = str(exc)
+        if "429" in err_text or "RESOURCE_EXHAUSTED" in err_text:
+            detail = "Gemini free-tier rate limit reached. Wait about a minute and try again."
+            status_code = 429
+        else:
+            detail = f"AI request failed: {err_text}"
+            status_code = 502
+
+        log_query_history(
+            user_id=user_id,
+            target_name="General_AI",
+            mode="direct_ai",
+            prompt_text=question,
+            generated_sql=None,
+            row_count=0,
+            execution_ms=elapsed_ms,
+            status="error",
+            error_message=detail,
+        )
+        raise HTTPException(status_code=status_code, detail=detail)
+
+    elapsed_ms = int((time.perf_counter() - started) * 1000)
+    resp_type = ai_result["response_type"]
+    db_mode = "sql_only" if resp_type == "sql_only" else "direct_ai"
+    sql_hint = ai_result["sql_hint"]
+
+    log_query_history(
+        user_id=user_id,
+        target_name="General_AI",
+        mode=db_mode,
+        prompt_text=question,
+        generated_sql=sql_hint or None,
+        row_count=0,
+        execution_ms=elapsed_ms,
+        status="success",
+    )
+
+    return {
+        "response_type": resp_type,
+        "summary": ai_result["summary"],
+        "columns": [],
+        "rows": [],
+        "row_count": 0,
+        "sql_hint": sql_hint,
+        "execution_ms": elapsed_ms,
+        "source_mode": "general_ai",
+    }
+
+
 @router.post("/sql")
 def run_mysql_text_to_sql(
     payload: SqlQueryRequest,
@@ -344,7 +427,6 @@ def run_mysql_text_to_sql(
         )
         _, _, allowed_db, allowed_tbl = qualify_table_ref(table["mysql_table_name"])
 
-        # Send ONLY schema metadata to Gemini (never raw table rows)
         raw_sql = generate_mysql_query(
             mysql_db_name=allowed_db,
             mysql_table_name=allowed_tbl,
@@ -355,7 +437,6 @@ def run_mysql_text_to_sql(
         safe_sql = validate_readonly_sql(raw_sql, allowed_db, allowed_tbl)
         generated_sql = safe_sql
 
-        # Select only the table's owning DB for safe bare-table fallback
         connection.select_db(allowed_db)
         tuple_cursor = connection.cursor(pymysql.cursors.Cursor)
         tuple_cursor.execute(safe_sql)

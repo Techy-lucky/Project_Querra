@@ -1073,3 +1073,8 @@
     padding: 16px 14px;
   }
 }
+
+.ws-summary-pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
