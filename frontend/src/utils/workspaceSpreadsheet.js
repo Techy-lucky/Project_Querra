@@ -16,8 +16,12 @@ export function unmergeAndFillVerticalMerges(sheet) {
       continue;
     }
 
-    for (let row = merge.s.r + 1; row <= merge.e.r; row += 1) {
+    for (let row = merge.s.r; row <= merge.e.r; row += 1) {
       for (let column = merge.s.c; column <= merge.e.c; column += 1) {
+        if (row === merge.s.r && column === merge.s.c) {
+          continue;
+        }
+
         const address = XLSX.utils.encode_cell({ r: row, c: column });
         const cell = sheet[address];
         if (!cell || cell.v === undefined || cell.v === null || cell.v === "") {

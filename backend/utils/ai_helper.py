@@ -273,8 +273,9 @@ def generate_mysql_query(
     display_table_name: str,
     columns: List[Dict[str, Any]],
     question: str,
+    sample_values: Dict[str, List[str]] | None = None,
 ) -> str:
-    """Translate a plain-English question into a single read-only MySQL SELECT query using schema only."""
+    """Translate a plain-English question into a single read-only MySQL SELECT query."""
     settings = get_ai_settings()
     api_key = settings["api_key"]
     model_name = settings["model_name"]
@@ -285,7 +286,13 @@ def generate_mysql_query(
     schema_lines = []
     for col in columns:
         nullable = "NULL" if col.get("is_nullable", 1) else "NOT NULL"
-        schema_lines.append(f"- `{col['column_name']}` {col['data_type']} {nullable}")
+        sample_hint = ""
+        values = (sample_values or {}).get(col["column_name"], [])
+        if values:
+            sample_hint = f" | samples: {', '.join(json.dumps(value) for value in values[:2])}"
+        schema_lines.append(
+            f"- `{col['column_name']}` {col['data_type']} {nullable}{sample_hint}"
+        )
     schema_text = "\n".join(schema_lines)
     col_list = ", ".join(f"`{col['column_name']}`" for col in columns)
     fqn_sql = f"`{mysql_db_name}`.`{mysql_table_name}`"
@@ -306,9 +313,16 @@ def generate_mysql_query(
         "For short fixed values where substrings collide (e.g. gender 'male'/'female', grades 'A'/'A+'), "
         "use LOWER(`col`) = 'value'.\n"
         "5. Never output INSERT, UPDATE, DELETE, DROP, ALTER, TRUNCATE, CREATE, UNION, INTO, SHOW, or SQL comments.\n"
-        "6. Use YEAR(col) / MONTH(col) instead of EXTRACT(... FROM ...) when filtering dates.\n"
+        "6. Use YEAR(col) / MONTH(col) instead of EXTRACT(... FROM ...) for native date columns. "
+        "For VARCHAR/TEXT date columns, inspect the samples and MUST use STR_TO_DATE(col, format) "
+        "with the exact format shown (e.g., \"08/09/2026\" -> '%m/%d/%Y', "
+        "\"31/01/2025\" -> '%d/%m/%Y', \"2026-08-09\" -> '%Y-%m-%d'); never blindly assume "
+        "'%Y-%m-%d'.\n"
         "7. End the query with a single semicolon.\n"
-        '8. Reply ONLY with valid JSON: {"sql_query": "SELECT ...;"}. Never include markdown fences.'
+        "8. Correct clear spelling mistakes and common abbreviations in filter values when context "
+        "makes the intended category unambiguous (for example, `electical` means `Electrical` and "
+        "`comp sci` means `Computer Science`); do not use those typos or abbreviations literally.\n"
+        '9. Reply ONLY with valid JSON: {"sql_query": "SELECT ...;"}. Never include markdown fences.'
     )
 
     prompt = (
