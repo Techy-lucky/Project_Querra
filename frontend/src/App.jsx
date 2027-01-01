@@ -2,6 +2,8 @@ import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
+import ProfilePage from "./pages/ProfilePage";
+import FeedbackPage from "./pages/FeedbackPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import AppNavbar from "./components/AppNavbar";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -86,7 +88,7 @@ function App() {
             </ProtectedRoute>
           }
         />
-        <Route
+        {/* <Route
           path="/feedback"
           element={
             <ProtectedRoute>
@@ -97,16 +99,20 @@ function App() {
               />
             </ProtectedRoute>
           }
+        /> */}
+        <Route
+          path="/feedback"
+          element={
+            <ProtectedRoute>
+              <FeedbackPage />
+            </ProtectedRoute>
+          }
         />
         <Route
           path="/profile"
           element={
             <ProtectedRoute>
-              <AppPlaceholderPage
-                eyebrow="Account"
-                title="Profile & Theme Preferences"
-                description="Account settings will be expanded next. You can toggle Light and Dark mode anytime from the top navbar."
-              />
+              <ProfilePage />
             </ProtectedRoute>
           }
         />
