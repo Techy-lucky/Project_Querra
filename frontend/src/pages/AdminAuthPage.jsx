@@ -47,24 +47,56 @@ function AdminAuthPage({ mode }) {
   const [password, setPassword] = useState("");
   const [adminSecretKey, setAdminSecretKey] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showAdminSecretKey, setShowAdminSecretKey] = useState(false);
+  const [keyVerified, setKeyVerified] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [verifyingKey, setVerifyingKey] = useState(false);
+
+  async function handleVerifyKey(event) {
+    event.preventDefault();
+    setError("");
+    setSuccess("");
+
+    if (!adminSecretKey) {
+      setError("Please enter the admin secret key.");
+      return;
+    }
+
+    setVerifyingKey(true);
+    try {
+      const result = await apiRequest("/api/admin/verify-key", {
+        method: "POST",
+        body: { secret_key: adminSecretKey },
+      });
+      if (result.valid !== true) {
+        setError("Invalid admin secret key.");
+        return;
+      }
+      setKeyVerified(true);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setVerifyingKey(false);
+    }
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
     setSuccess("");
 
+    if (!keyVerified) {
+      setError("Verify the admin secret key before continuing.");
+      return;
+    }
+
     const cleanName = fullName.trim();
     const cleanUsernameOrEmail = usernameOrEmail.trim().toLowerCase();
     const cleanEmail = email.trim().toLowerCase();
     const cleanUsername = usernameOrEmail.trim().toLowerCase();
 
-    if (!adminSecretKey) {
-      setError("Please enter the admin secret key.");
-      return;
-    }
     if (isSignup && cleanName.length < 2) {
       setError("Please enter your full name.");
       return;
@@ -123,7 +155,6 @@ function AdminAuthPage({ mode }) {
           : "Admin login successful. Your session is saved in this browser.",
       );
       setPassword("");
-      setAdminSecretKey("");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -154,11 +185,13 @@ function AdminAuthPage({ mode }) {
           <h1 className="auth-heading">
             {isSignup ? "Admin Sign Up" : "Admin Log In"}
           </h1>
-          <p className="auth-subheading">
-            {isSignup
-              ? "Create an admin account to manage Querra."
-              : "Sign in to manage users and feedback."}
-          </p>
+          {keyVerified && (
+            <p className="auth-subheading">
+              {isSignup
+                ? "Create an admin account to manage Querra."
+                : "Sign in to manage users and feedback."}
+            </p>
+          )}
 
           {error && (
             <div className="auth-error-box" role="alert">
@@ -171,146 +204,185 @@ function AdminAuthPage({ mode }) {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="auth-form">
-            {isSignup && (
-              <>
-                <div className="auth-field">
-                  <label htmlFor="admin-full-name" className="auth-label">
-                    Full Name
-                  </label>
-                  <input
-                    id="admin-full-name"
-                    type="text"
-                    value={fullName}
-                    onChange={(event) => setFullName(event.target.value)}
-                    className="auth-input"
-                    autoComplete="name"
-                    required
-                  />
-                </div>
-                <div className="auth-field">
-                  <label htmlFor="admin-username" className="auth-label">
-                    Username
-                  </label>
-                  <input
-                    id="admin-username"
-                    type="text"
-                    value={usernameOrEmail}
-                    onChange={(event) =>
-                      setUsernameOrEmail(event.target.value)
-                    }
-                    className="auth-input"
-                    autoComplete="username"
-                    required
-                  />
-                </div>
-                <div className="auth-field">
-                  <label htmlFor="admin-email" className="auth-label">
-                    Email
-                  </label>
-                  <input
-                    id="admin-email"
-                    type="email"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    className="auth-input"
-                    autoComplete="email"
-                    required
-                  />
-                </div>
-              </>
-            )}
-
-            {!isSignup && (
+          {!keyVerified ? (
+            <form onSubmit={handleVerifyKey} className="auth-form">
               <div className="auth-field">
-                <label htmlFor="admin-identifier" className="auth-label">
-                  Admin Username or Email
+                <label htmlFor="admin-secret-key" className="auth-label">
+                  <span>Admin Secret Key</span>
+                  <span className="admin-required-pill">Required</span>
                 </label>
-                <input
-                  id="admin-identifier"
-                  type="text"
-                  value={usernameOrEmail}
-                  onChange={(event) => setUsernameOrEmail(event.target.value)}
-                  className="auth-input"
-                  autoComplete="username"
-                  required
-                />
+                <div className="auth-password-wrap">
+                  <input
+                    id="admin-secret-key"
+                    type={showAdminSecretKey ? "text" : "password"}
+                    value={adminSecretKey}
+                    onChange={(event) => {
+                      setAdminSecretKey(event.target.value);
+                      setError("");
+                    }}
+                    className="auth-input"
+                    autoComplete="off"
+                  />
+                  <button
+                    type="button"
+                    className="auth-eye-btn"
+                    onClick={() =>
+                      setShowAdminSecretKey((visible) => !visible)
+                    }
+                    aria-label={
+                      showAdminSecretKey
+                        ? "Hide admin secret key"
+                        : "Show admin secret key"
+                    }
+                    title={
+                      showAdminSecretKey
+                        ? "Hide admin secret key"
+                        : "Show admin secret key"
+                    }
+                  >
+                    <PasswordIcon visible={showAdminSecretKey} />
+                  </button>
+                </div>
               </div>
-            )}
+              <button
+                type="submit"
+                disabled={verifyingKey}
+                className="auth-submit-btn"
+              >
+                {verifyingKey ? "Verifying..." : "Verify Key"}
+              </button>
+            </form>
+          ) : (
+            <>
+              <form onSubmit={handleSubmit} className="auth-form">
+                {isSignup && (
+                  <>
+                    <div className="auth-field">
+                      <label htmlFor="admin-full-name" className="auth-label">
+                        Full Name
+                      </label>
+                      <input
+                        id="admin-full-name"
+                        type="text"
+                        value={fullName}
+                        onChange={(event) => setFullName(event.target.value)}
+                        className="auth-input"
+                        autoComplete="name"
+                        required
+                      />
+                    </div>
+                    <div className="auth-field">
+                      <label htmlFor="admin-username" className="auth-label">
+                        Username
+                      </label>
+                      <input
+                        id="admin-username"
+                        type="text"
+                        value={usernameOrEmail}
+                        onChange={(event) =>
+                          setUsernameOrEmail(event.target.value)
+                        }
+                        className="auth-input"
+                        autoComplete="username"
+                        required
+                      />
+                    </div>
+                    <div className="auth-field">
+                      <label htmlFor="admin-email" className="auth-label">
+                        Email
+                      </label>
+                      <input
+                        id="admin-email"
+                        type="email"
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        className="auth-input"
+                        autoComplete="email"
+                        required
+                      />
+                    </div>
+                  </>
+                )}
 
-            <div className="auth-field">
-              <label htmlFor="admin-password" className="auth-label">
-                Password
-              </label>
-              <div className="auth-password-wrap">
-                <input
-                  id="admin-password"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  className="auth-input"
-                  autoComplete={
-                    isSignup ? "new-password" : "current-password"
-                  }
-                  required
-                />
+                {!isSignup && (
+                  <div className="auth-field">
+                    <label htmlFor="admin-identifier" className="auth-label">
+                      Admin Username or Email
+                    </label>
+                    <input
+                      id="admin-identifier"
+                      type="text"
+                      value={usernameOrEmail}
+                      onChange={(event) =>
+                        setUsernameOrEmail(event.target.value)
+                      }
+                      className="auth-input"
+                      autoComplete="username"
+                      required
+                    />
+                  </div>
+                )}
+
+                <div className="auth-field">
+                  <label htmlFor="admin-password" className="auth-label">
+                    Password
+                  </label>
+                  <div className="auth-password-wrap">
+                    <input
+                      id="admin-password"
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      className="auth-input"
+                      autoComplete={
+                        isSignup ? "new-password" : "current-password"
+                      }
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="auth-eye-btn"
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
+                      title={showPassword ? "Hide password" : "Show password"}
+                    >
+                      <PasswordIcon visible={showPassword} />
+                    </button>
+                  </div>
+                </div>
+
                 <button
-                  type="button"
-                  className="auth-eye-btn"
-                  onClick={() => setShowPassword((visible) => !visible)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  title={showPassword ? "Hide password" : "Show password"}
+                  type="submit"
+                  disabled={submitting}
+                  className="auth-submit-btn"
                 >
-                  <PasswordIcon visible={showPassword} />
+                  {submitting
+                    ? isSignup
+                      ? "Creating account..."
+                      : "Logging in..."
+                    : isSignup
+                      ? "Sign Up as Admin"
+                      : "Log In as Admin"}
                 </button>
-              </div>
-            </div>
+              </form>
 
-            <div className="auth-field">
-              <label htmlFor="admin-secret-key" className="auth-label">
-                <span>Admin Secret Key</span>
-                <span className="admin-required-pill">Required</span>
-              </label>
-              <input
-                id="admin-secret-key"
-                type="password"
-                value={adminSecretKey}
-                onChange={(event) => setAdminSecretKey(event.target.value)}
-                className="auth-input"
-                autoComplete="off"
-                required
-              />
-              <p className="auth-hint">Required to authorise admin access</p>
-            </div>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="auth-submit-btn"
-            >
-              {submitting
-                ? isSignup
-                  ? "Creating account..."
-                  : "Logging in..."
-                : isSignup
-                  ? "Sign Up as Admin"
-                  : "Log In as Admin"}
-            </button>
-          </form>
-
-          <p className="auth-switch">
-            {isSignup ? (
-              <>
-                Already have an admin account?{" "}
-                <Link to="/admin/login">Admin Log In</Link>
-              </>
-            ) : (
-              <>
-                Need an admin account?{" "}
-                <Link to="/admin/signup">Admin Sign Up</Link>
-              </>
-            )}
-          </p>
+              <p className="auth-switch">
+                {isSignup ? (
+                  <>
+                    Already have an admin account?{" "}
+                    <Link to="/admin/login">Admin Log In</Link>
+                  </>
+                ) : (
+                  <>
+                    Need an admin account?{" "}
+                    <Link to="/admin/signup">Admin Sign Up</Link>
+                  </>
+                )}
+              </p>
+            </>
+          )}
         </section>
 
         <p className="auth-footer-note">© 2026 Querra</p>

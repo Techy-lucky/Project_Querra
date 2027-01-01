@@ -33,6 +33,10 @@ class AdminLoginRequest(BaseModel):
     admin_secret_key: str = Field(min_length=1)
 
 
+class AdminKeyVerificationRequest(BaseModel):
+    secret_key: str
+
+
 def verify_admin_secret(provided_secret: str) -> None:
     configured_secret = os.getenv("ADMIN_SECRET_KEY", "").strip()
     if not configured_secret:
@@ -48,6 +52,12 @@ def verify_admin_secret(provided_secret: str) -> None:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Invalid admin secret key.",
         )
+
+
+@router.post("/verify-key")
+def verify_key(payload: AdminKeyVerificationRequest):
+    verify_admin_secret(payload.secret_key)
+    return {"valid": True}
 
 
 @router.post("/signup", status_code=status.HTTP_201_CREATED)

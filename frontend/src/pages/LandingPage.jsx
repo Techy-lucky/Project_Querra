@@ -62,11 +62,7 @@ function LandingPage() {
                 <h1 className="hero-title mt-5 font-bold text-slate-900">
                   Work With Your Spreadsheets in{" "}
                   <span className="hero-highlight text-blue-600">
-                    Plain{" "}
-                    <Link to="/admin/login" className="hero-hidden-admin-link">
-                      English
-                    </Link>
-                    .
+                    Plain English.
                   </span>
                 </h1>
 
@@ -711,7 +707,14 @@ function LandingPage() {
                       Mayureshwar Tawde
                     </h3>
                     <p className="text-xs text-slate-500 mt-1">
-                      Dashboards, Feedback & Admin Panel
+                      Dashboards, Feedback &{" "}
+                      <Link
+                        to="/admin/login"
+                        className="hero-hidden-admin-link"
+                      >
+                        Admin
+                      </Link>{" "}
+                      Panel
                     </p>
                   </div>
                 </div>
