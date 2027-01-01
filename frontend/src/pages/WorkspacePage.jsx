@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import * as XLSX from "xlsx";
 import { useAuth } from "../context/AuthContext";
 import "../CSS/workspace.css";
+import { unmergeAndFillVerticalMerges } from "../utils/workspaceSpreadsheet";
 
 const ROWS_PER_PAGE = 50;
 const COLS_PER_PAGE = 15;
@@ -568,6 +569,7 @@ export default function WorkspacePage() {
         for (let i = 0; i < wb.SheetNames.length; i++) {
           const rawSheetName = wb.SheetNames[i];
           const sheet = wb.Sheets[rawSheetName];
+          unmergeAndFillVerticalMerges(sheet);
           const raw = XLSX.utils.sheet_to_json(sheet, {
             header: 1,
             defval: "",

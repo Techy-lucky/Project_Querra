@@ -27,8 +27,13 @@ function LoginPage() {
     setError("");
 
     const trimmedIdentifier = identifier.trim();
-    if (!trimmedIdentifier || !password) {
+    if (!trimmedIdentifier || !password.trim()) {
       setError("Please enter your email/username and password.");
+      return;
+    }
+
+    if (new TextEncoder().encode(password).length > 72) {
+      setError("Password must not exceed 72 bytes.");
       return;
     }
 

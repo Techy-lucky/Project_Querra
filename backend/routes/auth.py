@@ -152,6 +152,12 @@ def signup(payload: SignupRequest):
             detail="Password must be at least 6 characters long.",
         )
 
+    if not password.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password cannot be blank.",
+        )
+
     if len(password.encode("utf-8")) > 72:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -232,10 +238,15 @@ def login(payload: LoginRequest):
     identifier = payload.identifier.strip().lower()
     password = payload.password
 
-    if not identifier or not password:
+    if not identifier or not password.strip():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Please enter both your email/username and password.",
+        )
+    if len(password.encode("utf-8")) > 72:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password must not exceed 72 bytes.",
         )
 
     connection = None

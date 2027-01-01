@@ -60,7 +60,7 @@ function AdminAuthPage({ mode }) {
     setError("");
     setSuccess("");
 
-    if (!adminSecretKey) {
+    if (!adminSecretKey.trim()) {
       setError("Please enter the admin secret key.");
       return;
     }
@@ -102,8 +102,8 @@ function AdminAuthPage({ mode }) {
     const cleanEmail = email.trim().toLowerCase();
     const cleanUsername = usernameOrEmail.trim().toLowerCase();
 
-    if (isSignup && cleanName.length < 2) {
-      setError("Please enter your full name.");
+    if (isSignup && (cleanName.length < 2 || cleanName.length > 100)) {
+      setError("Full name must be between 2 and 100 characters.");
       return;
     }
     if (isSignup && !/^[a-z0-9_]{3,30}$/.test(cleanUsername)) {
@@ -112,12 +112,19 @@ function AdminAuthPage({ mode }) {
       );
       return;
     }
-    if (isSignup && !cleanEmail) {
-      setError("Please enter your email address.");
+    if (
+      isSignup &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)
+    ) {
+      setError("Please enter a valid email address.");
       return;
     }
     if (!isSignup && !cleanUsernameOrEmail) {
       setError("Please enter your admin username or email.");
+      return;
+    }
+    if (!password.trim()) {
+      setError("Please enter a password.");
       return;
     }
     if (password.length < 6) {

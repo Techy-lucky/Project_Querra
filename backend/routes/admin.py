@@ -147,6 +147,11 @@ def signup_admin(payload: AdminSignupRequest):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Password must be at least 6 characters long.",
         )
+    if not password.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password cannot be blank.",
+        )
     if len(password.encode("utf-8")) > 72:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -212,6 +217,16 @@ def signup_admin(payload: AdminSignupRequest):
 def login_admin(payload: AdminLoginRequest):
     verify_admin_secret(payload.admin_secret_key)
     identifier = payload.username_or_email.strip().lower()
+    if not identifier or not payload.password.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Please enter your admin username/email and password.",
+        )
+    if len(payload.password.encode("utf-8")) > 72:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password must not exceed 72 bytes.",
+        )
 
     connection = None
     cursor = None

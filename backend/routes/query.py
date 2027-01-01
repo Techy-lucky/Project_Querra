@@ -3,7 +3,7 @@ import time
 from typing import Any, List, Optional
 
 import pymysql
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from database.connection import get_db_connection
@@ -541,7 +541,6 @@ def run_mysql_text_to_sql(
 # Ready for User Dashboard (not rendered in Workspace)
 @router.get("/history")
 def get_query_history(
-    limit: int = Query(default=20, ge=1, le=100),
     current_user: dict = Depends(get_current_user),
 ):
     connection = None
@@ -556,9 +555,8 @@ def get_query_history(
             FROM query_history
             WHERE user_id = %s
             ORDER BY history_id DESC
-            LIMIT %s
             """,
-            (current_user["user_id"], limit),
+            (current_user["user_id"],),
         )
         rows = cursor.fetchall()
     finally:

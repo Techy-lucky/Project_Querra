@@ -624,6 +624,11 @@
   border-radius: 9px;
 }
 
+.user-dashboard-history-scroll {
+  max-height: 420px;
+  overflow-y: auto;
+}
+
 .user-dashboard-history-table {
   width: 100%;
   min-width: 1120px;

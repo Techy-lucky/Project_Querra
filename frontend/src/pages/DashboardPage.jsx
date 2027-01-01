@@ -70,7 +70,7 @@ function DashboardPage() {
       const results = await Promise.allSettled([
         apiRequest("/api/dashboard/summary", { token }),
         apiRequest("/api/tables", { token }),
-        apiRequest("/api/query/history?limit=20", { token }),
+        apiRequest("/api/query/history", { token }),
       ]);
       if (cancelled) {
         return;
@@ -411,7 +411,7 @@ function DashboardPage() {
                 Query History
               </h2>
               <p className="dash-panel-sub">
-                Your 20 most recent queries. Saved MySQL queries can be re-run
+                Your recent queries. Saved MySQL queries can be re-run
                 without using AI.
               </p>
             </div>
