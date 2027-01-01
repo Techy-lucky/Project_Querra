@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from database.connection import test_db_connection
 from routes.auth import router as auth_router
 from routes.admin import router as admin_router
+from routes.dashboard import router as dashboard_router
 from routes.profile import router as profile_router
 from routes.query import router as query_router
 from routes.tables import router as tables_router
@@ -32,6 +33,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(dashboard_router)
 app.include_router(auth_router)
 app.include_router(tables_router)
 app.include_router(query_router)
