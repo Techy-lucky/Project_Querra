@@ -707,7 +707,14 @@ function LandingPage() {
                       Mayureshwar Tawde
                     </h3>
                     <p className="text-xs text-slate-500 mt-1">
-                      Dashboards, Feedback & Admin Panel
+                      Dashboards, Feedback &{" "}
+                      <Link
+                        to="/admin/login"
+                        className="hero-hidden-admin-link"
+                      >
+                        Admin
+                      </Link>{" "}
+                      Panel
                     </p>
                   </div>
                 </div>

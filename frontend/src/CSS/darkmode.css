@@ -390,6 +390,27 @@ html.dark-mode .dash-quick-card {
   border-color: #1e293b;
 }
 
+html.dark-mode .admin-portal-badge {
+  background-color: #081226;
+  color: #e2e8f0;
+}
+
+html.dark-mode .admin-auth-brand-label {
+  color: #60a5fa;
+}
+
+html.dark-mode .admin-required-pill {
+  background-color: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.32);
+  color: #fbbf24;
+}
+
+html.dark-mode .admin-auth-success {
+  background-color: rgba(16, 185, 129, 0.12);
+  border-color: rgba(52, 211, 153, 0.3);
+  color: #6ee7b7;
+}
+
 html.dark-mode .auth-info-side {
   background-color: #081226;
   border-right: 1px solid #1e293b;
