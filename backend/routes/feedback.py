@@ -31,6 +31,22 @@ def submit_feedback(
         cursor = connection.cursor()
         cursor.execute(
             """
+            SELECT 1
+            FROM feedback
+            WHERE user_id = %s
+              AND created_at >= NOW() - INTERVAL 24 HOUR
+            LIMIT 1
+            """,
+            (current_user["user_id"],),
+        )
+        if cursor.fetchone() is not None:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="You have already submitted feedback. Please try again later.",
+            )
+
+        cursor.execute(
+            """
             INSERT INTO feedback (user_id, rating, comment, status)
             VALUES (%s, %s, %s, 'approved')
             """,

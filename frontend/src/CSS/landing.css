@@ -208,7 +208,38 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
+}
+
+.feedback-marquee {
+  width: 100%;
+  overflow: hidden;
   margin-top: 34px;
+}
+
+.feedback-track--animated {
+  display: flex;
+  width: max-content;
+  box-sizing: content-box;
+  gap: 16px;
+  padding-right: 16px;
+  animation: feedback-marquee-scroll 25s linear infinite;
+}
+
+.feedback-track--animated > div {
+  flex: 0 0 320px;
+}
+
+.feedback-marquee:hover .feedback-track--animated {
+  animation-play-state: paused;
+}
+
+@keyframes feedback-marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
 }
 
 /* Features section background pattern */

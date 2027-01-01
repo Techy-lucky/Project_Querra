@@ -7,6 +7,12 @@ import { apiRequest } from "../utils/apiClient";
 function LandingPage() {
   const [feedbackList, setFeedbackList] = useState(null);
   const [feedbackError, setFeedbackError] = useState("");
+  const displayedFeedbacks =
+    feedbackList?.filter((item) => item.show_on_landing !== false) ?? null;
+  const feedbacksToRender =
+    displayedFeedbacks && displayedFeedbacks.length > 3
+      ? [...displayedFeedbacks, ...displayedFeedbacks]
+      : displayedFeedbacks;
 
   useEffect(() => {
     let isCancelled = false;
@@ -573,7 +579,7 @@ function LandingPage() {
               <p className="mt-6 text-sm text-slate-500">
                 Loading feedback...
               </p>
-            ) : feedbackList.length === 0 ? (
+            ) : displayedFeedbacks.length === 0 ? (
               <div className="feedback-empty-card">
                 <div className="w-12 h-12 mx-auto rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
                   <svg
@@ -605,44 +611,52 @@ function LandingPage() {
                 </Link>
               </div>
             ) : (
-              <div className="feedback-grid">
-                {feedbackList.map((review) => (
-                  <div
-                    key={review.feedback_id}
-                    className="bg-slate-50 border border-slate-200 rounded-2xl p-6 flex flex-col justify-between"
-                  >
-                    <div>
-                      <div className="flex items-center gap-0.5 mb-4">
-                        {Array.from({ length: 5 }).map((_, index) => (
-                          <svg
-                            key={index}
-                            className={`w-4 h-4 ${
-                              index < review.rating
-                                ? "text-amber-500"
-                                : "text-slate-300"
-                            }`}
-                            fill="currentColor"
-                            viewBox="0 0 20 20"
-                          >
-                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.967a1 1 0 00.95.69h4.171c.969 0 1.371 1.24.588 1.81l-3.375 2.452a1 1 0 00-.364 1.118l1.287 3.966c.3.922-.755 1.688-1.54 1.118l-3.375-2.452a1 1 0 00-1.175 0l-3.375 2.452c-.784.57-1.838-.196-1.539-1.118l1.287-3.966a1 1 0 00-.364-1.118L2.044 9.394c-.783-.57-.38-1.81.588-1.81h4.17a1 1 0 00.951-.69l1.296-3.967z" />
-                          </svg>
-                        ))}
+              <div className="feedback-marquee">
+                <div
+                  className={`feedback-grid ${
+                    displayedFeedbacks.length > 3
+                      ? "feedback-track--animated"
+                      : ""
+                  }`}
+                >
+                  {feedbacksToRender.map((review, index) => (
+                    <div
+                      key={`${review.feedback_id}-${index}`}
+                      className="bg-slate-50 border border-slate-200 rounded-2xl p-6 flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="flex items-center gap-0.5 mb-4">
+                          {Array.from({ length: 5 }).map((_, starIndex) => (
+                            <svg
+                              key={starIndex}
+                              className={`w-4 h-4 ${
+                                starIndex < review.rating
+                                  ? "text-amber-500"
+                                  : "text-slate-300"
+                              }`}
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                            >
+                              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.967a1 1 0 00.95.69h4.171c.969 0 1.371 1.24.588 1.81l-3.375 2.452a1 1 0 00-.364 1.118l1.287 3.966c.3.922-.755 1.688-1.54 1.118l-3.375-2.452a1 1 0 00-1.175 0l-3.375 2.452c-.784.57-1.838-.196-1.539-1.118l1.287-3.966a1 1 0 00-.364-1.118L2.044 9.394c-.783-.57-.38-1.81.588-1.81h4.17a1 1 0 00.951-.69l1.296-3.967z" />
+                            </svg>
+                          ))}
+                        </div>
+                        <p className="text-sm text-slate-800 leading-relaxed">
+                          “{review.comment}”
+                        </p>
                       </div>
-                      <p className="text-sm text-slate-800 leading-relaxed">
-                        “{review.comment}”
-                      </p>
-                    </div>
 
-                    <div className="mt-6 flex items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-blue-600">
-                        {review.user_name}
-                      </span>
-                      <span className="text-slate-500">
-                        {new Date(review.created_at).toLocaleDateString()}
-                      </span>
+                      <div className="mt-6 flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-blue-600">
+                          {review.user_name}
+                        </span>
+                        <span className="text-slate-500">
+                          {new Date(review.created_at).toLocaleDateString()}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             )}
           </div>
