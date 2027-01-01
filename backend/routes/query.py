@@ -17,7 +17,7 @@ from utils.ai_helper import ask_gemini_direct, ask_gemini_general, generate_mysq
 
 router = APIRouter(prefix="/api/query", tags=["Query"])
 
-MAX_SQL_RESULT_ROWS = 1000
+MAX_SQL_RESULT_ROWS = 10000
 
 FORBIDDEN_SQL_KEYWORDS = (
     "insert",
