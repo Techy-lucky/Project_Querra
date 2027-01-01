@@ -2,14 +2,22 @@ import hmac
 import os
 import re
 from pathlib import Path
+from typing import Literal
 
+import jwt
 import pymysql
 from dotenv import load_dotenv
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Path as PathParam, Query, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, EmailStr, Field
 
 from database.connection import get_db_connection
-from utils.security import create_access_token, hash_password, verify_password
+from utils.security import (
+    create_access_token,
+    decode_access_token,
+    hash_password,
+    verify_password,
+)
 
 ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
 load_dotenv(dotenv_path=ENV_PATH)
@@ -17,6 +25,7 @@ load_dotenv(dotenv_path=ENV_PATH)
 router = APIRouter(prefix="/api/admin", tags=["Admin"])
 
 USERNAME_PATTERN = re.compile(r"^[a-z0-9_]{3,30}$")
+admin_bearer_scheme = HTTPBearer(auto_error=False)
 
 
 class AdminSignupRequest(BaseModel):
@@ -35,6 +44,57 @@ class AdminLoginRequest(BaseModel):
 
 class AdminKeyVerificationRequest(BaseModel):
     secret_key: str
+
+
+class AdminUserStatusRequest(BaseModel):
+    status: Literal["active", "blocked"]
+
+
+class AdminFeedbackVisibilityRequest(BaseModel):
+    show_on_landing: bool
+
+
+def get_current_admin(
+    credentials: HTTPAuthorizationCredentials | None = Depends(admin_bearer_scheme),
+) -> dict:
+    if credentials is None or not credentials.credentials:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated. Please log in.",
+        )
+
+    try:
+        payload = decode_access_token(credentials.credentials)
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session expired. Please log in again.",
+        )
+    except jwt.InvalidTokenError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid login token. Please log in again.",
+        )
+
+    if payload.get("role") != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied for this account type.",
+        )
+
+    try:
+        admin_id = int(payload.get("sub", ""))
+    except (TypeError, ValueError):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid login token.",
+        )
+    if admin_id <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid login token.",
+        )
+    return {"admin_id": admin_id}
 
 
 def verify_admin_secret(provided_secret: str) -> None:
@@ -188,3 +248,173 @@ def login_admin(payload: AdminLoginRequest):
             "email": admin["email"],
         },
     }
+
+
+@router.get("/stats")
+def get_admin_stats(_admin: dict = Depends(get_current_admin)):
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        cursor.execute(
+            """
+            SELECT
+              (SELECT COUNT(*) FROM users) AS total_users,
+              (SELECT COUNT(*) FROM users WHERE status = 'blocked') AS blocked_users,
+              (SELECT COALESCE(SUM(queries_count), 0) FROM users) AS total_queries_executed,
+              (SELECT ROUND(AVG(rating), 1) FROM feedback) AS average_rating
+            """
+        )
+        row = cursor.fetchone()
+        return {
+            "total_users": int(row["total_users"] or 0),
+            "blocked_users": int(row["blocked_users"] or 0),
+            "total_queries_executed": int(row["total_queries_executed"] or 0),
+            "average_rating": float(row["average_rating"] or 0.0),
+        }
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.open:
+            connection.close()
+
+
+@router.get("/users")
+def get_admin_users(
+    search: str | None = Query(default=None, max_length=100),
+    _admin: dict = Depends(get_current_admin),
+):
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        search_term = search.strip() if search else ""
+        if search_term:
+            like_term = f"%{search_term}%"
+            cursor.execute(
+                """
+                SELECT user_id, full_name, username, email, created_at, status
+                FROM users
+                WHERE full_name LIKE %s OR username LIKE %s OR email LIKE %s
+                ORDER BY created_at DESC
+                """,
+                (like_term, like_term, like_term),
+            )
+        else:
+            cursor.execute(
+                """
+                SELECT user_id, full_name, username, email, created_at, status
+                FROM users
+                ORDER BY created_at DESC
+                """
+            )
+        return {"users": cursor.fetchall()}
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.open:
+            connection.close()
+
+
+@router.patch("/users/{user_id}/status")
+def update_admin_user_status(
+    payload: AdminUserStatusRequest,
+    user_id: int = PathParam(gt=0),
+    _admin: dict = Depends(get_current_admin),
+):
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        cursor.execute(
+            "UPDATE users SET status = %s WHERE user_id = %s",
+            (payload.status, user_id),
+        )
+        cursor.execute(
+            "SELECT user_id, status FROM users WHERE user_id = %s LIMIT 1",
+            (user_id,),
+        )
+        user = cursor.fetchone()
+        if user is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found.",
+            )
+        connection.commit()
+        return {"user_id": user["user_id"], "status": user["status"]}
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.open:
+            connection.close()
+
+
+@router.get("/feedback")
+def get_admin_feedback(_admin: dict = Depends(get_current_admin)):
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        cursor.execute(
+            """
+            SELECT feedback.feedback_id, feedback.user_id,
+                   users.full_name AS user_name, users.username,
+                   feedback.rating, feedback.comment, feedback.status,
+                   feedback.created_at, feedback.show_on_landing
+            FROM feedback
+            JOIN users ON users.user_id = feedback.user_id
+            ORDER BY feedback.created_at DESC
+            """
+        )
+        return {"feedback": cursor.fetchall()}
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.open:
+            connection.close()
+
+
+@router.patch("/feedback/{feedback_id}/visibility")
+def update_feedback_visibility(
+    payload: AdminFeedbackVisibilityRequest,
+    feedback_id: int = PathParam(gt=0),
+    _admin: dict = Depends(get_current_admin),
+):
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        cursor.execute(
+            "UPDATE feedback SET show_on_landing = %s WHERE feedback_id = %s",
+            (payload.show_on_landing, feedback_id),
+        )
+        cursor.execute(
+            """
+            SELECT feedback_id, show_on_landing
+            FROM feedback
+            WHERE feedback_id = %s
+            LIMIT 1
+            """,
+            (feedback_id,),
+        )
+        feedback = cursor.fetchone()
+        if feedback is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Feedback not found.",
+            )
+        connection.commit()
+        return {
+            "feedback_id": feedback["feedback_id"],
+            "show_on_landing": bool(feedback["show_on_landing"]),
+        }
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.open:
+            connection.close()

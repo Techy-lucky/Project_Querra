@@ -1,93 +1,28 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import Logo from "../components/Logo";
 import ThemeToggle from "../components/ThemeToggle";
+import { apiRequest } from "../utils/apiClient";
 import "../CSS/adminDashboard.css";
 
-const INITIAL_USERS = [
-  {
-    id: 1,
-    name: "Maya Patel",
-    username: "mayapatel",
-    email: "maya.patel@example.com",
-    joined: "Jan 12, 2026",
-    status: "Active",
-  },
-  {
-    id: 2,
-    name: "Aarav Shah",
-    username: "aaravshah",
-    email: "aarav.shah@example.com",
-    joined: "Jan 10, 2026",
-    status: "Active",
-  },
-  {
-    id: 3,
-    name: "Isha Rao",
-    username: "isharao",
-    email: "isha.rao@example.com",
-    joined: "Jan 08, 2026",
-    status: "Blocked",
-  },
-  {
-    id: 4,
-    name: "Neha Joshi",
-    username: "nehajoshi",
-    email: "neha.joshi@example.com",
-    joined: "Jan 05, 2026",
-    status: "Active",
-  },
-];
-
-const INITIAL_FEEDBACK = [
-  {
-    id: 1,
-    user: "Maya Patel",
-    rating: 5,
-    message: "Querra makes exploring my spreadsheets feel effortless.",
-    date: "Jan 14, 2026",
-    showOnLanding: true,
-  },
-  {
-    id: 2,
-    user: "Aarav Shah",
-    rating: 4,
-    message: "I can get useful answers without writing SQL by hand.",
-    date: "Jan 13, 2026",
-    showOnLanding: true,
-  },
-  {
-    id: 3,
-    user: "Isha Rao",
-    rating: 5,
-    message: "The preview makes it easy to trust the results.",
-    date: "Jan 11, 2026",
-    showOnLanding: false,
-  },
-  {
-    id: 4,
-    user: "Neha Joshi",
-    rating: 4,
-    message: "A simple and friendly way to work with data.",
-    date: "Jan 09, 2026",
-    showOnLanding: true,
-  },
-  {
-    id: 5,
-    user: "Rohan Mehta",
-    rating: 5,
-    message: "It turns everyday questions into clear spreadsheet insights.",
-    date: "Jan 07, 2026",
-    showOnLanding: false,
-  },
-];
-
-function hasAdminSession() {
+function getAdminToken() {
   try {
-    return Boolean(window.localStorage.getItem("querra-admin-token"));
+    return window.localStorage.getItem("querra-admin-token");
   } catch {
-    return false;
+    return null;
   }
+}
+
+function formatDate(value) {
+  if (!value) {
+    return "—";
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString();
+}
+
+function isLandingVisible(value) {
+  return value === true || value === 1;
 }
 
 function StatIcon({ name }) {
@@ -186,25 +121,106 @@ function AdminDashboardPage() {
   const usersRef = useRef(null);
   const feedbackRef = useRef(null);
   const [activeTab, setActiveTab] = useState("overview");
-  const [users, setUsers] = useState(INITIAL_USERS);
-  const [feedback, setFeedback] = useState(INITIAL_FEEDBACK);
+  const [adminToken] = useState(getAdminToken);
+  const [stats, setStats] = useState(null);
+  const [users, setUsers] = useState([]);
+  const [feedback, setFeedback] = useState([]);
   const [search, setSearch] = useState("");
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [usersLoading, setUsersLoading] = useState(true);
+  const [feedbackLoading, setFeedbackLoading] = useState(true);
+  const [statsError, setStatsError] = useState("");
+  const [usersError, setUsersError] = useState("");
+  const [feedbackError, setFeedbackError] = useState("");
+  const [userActionError, setUserActionError] = useState("");
+  const [feedbackActionError, setFeedbackActionError] = useState("");
+  const [pendingAction, setPendingAction] = useState("");
   const [logoutError, setLogoutError] = useState("");
-  const authenticated = hasAdminSession();
 
-  if (!authenticated) {
-    return <Navigate to="/admin/login" replace />;
+  useEffect(() => {
+    if (!adminToken) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    async function loadOverviewData() {
+      setStatsLoading(true);
+      setFeedbackLoading(true);
+      setStatsError("");
+      setFeedbackError("");
+
+      const [statsResult, feedbackResult] = await Promise.allSettled([
+        apiRequest("/api/admin/stats", { token: adminToken }),
+        apiRequest("/api/admin/feedback", { token: adminToken }),
+      ]);
+      if (cancelled) {
+        return;
+      }
+
+      if (statsResult.status === "fulfilled") {
+        setStats(statsResult.value);
+      } else {
+        setStatsError(statsResult.reason.message);
+      }
+      setStatsLoading(false);
+
+      if (feedbackResult.status === "fulfilled") {
+        setFeedback(feedbackResult.value.feedback || []);
+      } else {
+        setFeedbackError(feedbackResult.reason.message);
+      }
+      setFeedbackLoading(false);
+    }
+
+    void loadOverviewData();
+    return () => {
+      cancelled = true;
+    };
+  }, [adminToken]);
+
+  useEffect(() => {
+    if (!adminToken) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    const timeout = window.setTimeout(async () => {
+      setUsersLoading(true);
+      setUsersError("");
+      try {
+        const query = search.trim();
+        const endpoint = query
+          ? `/api/admin/users?search=${encodeURIComponent(query)}`
+          : "/api/admin/users";
+        const result = await apiRequest(endpoint, { token: adminToken });
+        if (!cancelled) {
+          setUsers(result.users || []);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setUsersError(error.message);
+        }
+      } finally {
+        if (!cancelled) {
+          setUsersLoading(false);
+        }
+      }
+    }, search.trim() ? 250 : 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
+    };
+  }, [adminToken, search]);
+
+  function handleLogout() {
+    try {
+      window.localStorage.removeItem("querra-admin-token");
+      navigate("/admin/login", { replace: true });
+    } catch {
+      setLogoutError("Unable to clear the admin session in this browser.");
+    }
   }
-
-  const filteredUsers = users.filter((user) => {
-    const query = search.trim().toLowerCase();
-    return (
-      !query ||
-      user.name.toLowerCase().includes(query) ||
-      user.username.toLowerCase().includes(query) ||
-      user.email.toLowerCase().includes(query)
-    );
-  });
 
   function navigateToSection(section) {
     setActiveTab(section);
@@ -223,36 +239,76 @@ function AdminDashboardPage() {
     });
   }
 
-  function handleLogout() {
+  async function updateUserStatus(user) {
+    const nextStatus = user.status === "blocked" ? "active" : "blocked";
+    const actionKey = `user-${user.user_id}`;
+    setPendingAction(actionKey);
+    setUserActionError("");
     try {
-      window.localStorage.removeItem("querra-admin-token");
-      navigate("/admin/login", { replace: true });
-    } catch {
-      setLogoutError("Unable to clear the admin session in this browser.");
+      const result = await apiRequest(
+        `/api/admin/users/${user.user_id}/status`,
+        {
+          method: "PATCH",
+          body: { status: nextStatus },
+          token: adminToken,
+        },
+      );
+      setUsers((currentUsers) =>
+        currentUsers.map((currentUser) =>
+          currentUser.user_id === user.user_id
+            ? { ...currentUser, status: result.status }
+            : currentUser,
+        ),
+      );
+      setStats((currentStats) =>
+        currentStats
+          ? {
+              ...currentStats,
+              blocked_users: Math.max(
+                0,
+                Number(currentStats.blocked_users || 0) +
+                  (nextStatus === "blocked" ? 1 : -1),
+              ),
+            }
+          : currentStats,
+      );
+    } catch (error) {
+      setUserActionError(error.message);
+    } finally {
+      setPendingAction("");
     }
   }
 
-  function toggleUserStatus(userId) {
-    setUsers((currentUsers) =>
-      currentUsers.map((user) =>
-        user.id === userId
-          ? {
-              ...user,
-              status: user.status === "Active" ? "Blocked" : "Active",
-            }
-          : user,
-      ),
-    );
+  async function updateFeedbackVisibility(item) {
+    const nextVisibility = !isLandingVisible(item.show_on_landing);
+    const actionKey = `feedback-${item.feedback_id}`;
+    setPendingAction(actionKey);
+    setFeedbackActionError("");
+    try {
+      const result = await apiRequest(
+        `/api/admin/feedback/${item.feedback_id}/visibility`,
+        {
+          method: "PATCH",
+          body: { show_on_landing: nextVisibility },
+          token: adminToken,
+        },
+      );
+      setFeedback((currentFeedback) =>
+        currentFeedback.map((currentItem) =>
+          currentItem.feedback_id === item.feedback_id
+            ? { ...currentItem, show_on_landing: result.show_on_landing }
+            : currentItem,
+        ),
+      );
+    } catch (error) {
+      setFeedbackActionError(error.message);
+    } finally {
+      setPendingAction("");
+    }
   }
 
-  function toggleFeedbackVisibility(feedbackId) {
-    setFeedback((currentFeedback) =>
-      currentFeedback.map((item) =>
-        item.id === feedbackId
-          ? { ...item, showOnLanding: !item.showOnLanding }
-          : item,
-      ),
-    );
+  if (!adminToken) {
+    return <Navigate to="/admin/login" replace />;
   }
 
   return (
@@ -321,7 +377,13 @@ function AdminDashboardPage() {
                 <StatIcon name="users" />
               </span>
             </div>
-            <strong>128</strong>
+            <strong>
+              {statsLoading
+                ? "..."
+                : statsError
+                  ? "—"
+                  : Number(stats?.total_users || 0).toLocaleString()}
+            </strong>
           </article>
           <article className="admin-stat-card">
             <div className="admin-stat-card-top">
@@ -330,7 +392,13 @@ function AdminDashboardPage() {
                 <StatIcon name="blocked" />
               </span>
             </div>
-            <strong>3</strong>
+            <strong>
+              {statsLoading
+                ? "..."
+                : statsError
+                  ? "—"
+                  : Number(stats?.blocked_users || 0).toLocaleString()}
+            </strong>
           </article>
           <article className="admin-stat-card">
             <div className="admin-stat-card-top">
@@ -339,7 +407,13 @@ function AdminDashboardPage() {
                 <StatIcon name="queries" />
               </span>
             </div>
-            <strong>1,284</strong>
+            <strong>
+              {statsLoading
+                ? "..."
+                : statsError
+                  ? "—"
+                  : Number(stats?.total_queries_executed || 0).toLocaleString()}
+            </strong>
           </article>
           <article className="admin-stat-card">
             <div className="admin-stat-card-top">
@@ -348,9 +422,20 @@ function AdminDashboardPage() {
                 <StatIcon name="star" />
               </span>
             </div>
-            <strong>4.7 / 5</strong>
+            <strong>
+              {statsLoading
+                ? "..."
+                : statsError
+                  ? "—"
+                  : `${Number(stats?.average_rating || 0).toFixed(1)} / 5`}
+            </strong>
           </article>
         </section>
+        {statsError && (
+          <p className="admin-dashboard-error" role="alert">
+            Could not load dashboard statistics: {statsError}
+          </p>
+        )}
 
         <section
           className="admin-dashboard-card"
@@ -374,6 +459,17 @@ function AdminDashboardPage() {
             </label>
           </div>
 
+          {usersError && (
+            <p className="admin-dashboard-error" role="alert">
+              Could not load users: {usersError}
+            </p>
+          )}
+          {userActionError && (
+            <p className="admin-dashboard-error" role="alert">
+              {userActionError}
+            </p>
+          )}
+
           <div className="admin-table-scroll">
             <table className="admin-dashboard-table admin-users-table">
               <thead>
@@ -387,45 +483,58 @@ function AdminDashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {filteredUsers.length > 0 ? (
-                  filteredUsers.map((user) => (
-                    <tr key={user.id}>
-                      <td className="admin-user-name">{user.name}</td>
-                      <td className="admin-user-username">
-                        @{user.username}
-                      </td>
-                      <td>{user.email}</td>
-                      <td>{user.joined}</td>
-                      <td>
-                        <span
-                          className={`admin-status-pill ${
-                            user.status === "Active"
-                              ? "is-active"
-                              : "is-blocked"
-                          }`}
-                        >
-                          {user.status}
-                        </span>
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className={`admin-user-action ${
-                            user.status === "Active"
-                              ? "is-block"
-                              : "is-unblock"
-                          }`}
-                          onClick={() => toggleUserStatus(user.id)}
-                        >
-                          {user.status === "Active" ? "Block" : "Unblock"}
-                        </button>
-                      </td>
-                    </tr>
-                  ))
+                {usersLoading ? (
+                  <tr>
+                    <td className="admin-table-empty" colSpan="6">
+                      Loading users...
+                    </td>
+                  </tr>
+                ) : users.length > 0 ? (
+                  users.map((user) => {
+                    const blocked = user.status === "blocked";
+                    const actionKey = `user-${user.user_id}`;
+                    return (
+                      <tr key={user.user_id}>
+                        <td className="admin-user-name">{user.full_name}</td>
+                        <td className="admin-user-username">
+                          @{user.username}
+                        </td>
+                        <td>{user.email}</td>
+                        <td>{formatDate(user.created_at)}</td>
+                        <td>
+                          <span
+                            className={`admin-status-pill ${
+                              blocked ? "is-blocked" : "is-active"
+                            }`}
+                          >
+                            {blocked ? "Blocked" : "Active"}
+                          </span>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className={`admin-user-action ${
+                              blocked ? "is-unblock" : "is-block"
+                            }`}
+                            onClick={() => updateUserStatus(user)}
+                            disabled={Boolean(pendingAction)}
+                          >
+                            {pendingAction === actionKey
+                              ? "Saving..."
+                              : blocked
+                                ? "Unblock"
+                                : "Block"}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
                 ) : (
                   <tr>
                     <td className="admin-table-empty" colSpan="6">
-                      No users match your search.
+                      {search.trim()
+                        ? "No users match your search."
+                        : "No users found."}
                     </td>
                   </tr>
                 )}
@@ -453,6 +562,17 @@ function AdminDashboardPage() {
             </span>
           </div>
 
+          {feedbackError && (
+            <p className="admin-dashboard-error" role="alert">
+              Could not load feedback: {feedbackError}
+            </p>
+          )}
+          {feedbackActionError && (
+            <p className="admin-dashboard-error" role="alert">
+              {feedbackActionError}
+            </p>
+          )}
+
           <div className="admin-table-scroll">
             <table className="admin-dashboard-table admin-feedback-table">
               <thead>
@@ -465,39 +585,66 @@ function AdminDashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {feedback.map((item) => (
-                  <tr key={item.id}>
-                    <td className="admin-user-name">{item.user}</td>
-                    <td>
-                      <StarRating rating={item.rating} />
-                    </td>
-                    <td className="admin-feedback-message">{item.message}</td>
-                    <td>{item.date}</td>
-                    <td>
-                      <div className="admin-feedback-toggle-wrap">
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={item.showOnLanding}
-                          aria-label={`Show ${item.user}'s feedback on landing page`}
-                          className={`admin-feedback-toggle ${
-                            item.showOnLanding ? "is-on" : ""
-                          }`}
-                          onClick={() => toggleFeedbackVisibility(item.id)}
-                        >
-                          <span />
-                        </button>
-                        <span
-                          className={`admin-toggle-label ${
-                            item.showOnLanding ? "is-on" : ""
-                          }`}
-                        >
-                          {item.showOnLanding ? "On" : "Off"}
-                        </span>
-                      </div>
+                {feedbackLoading ? (
+                  <tr>
+                    <td className="admin-table-empty" colSpan="5">
+                      Loading feedback...
                     </td>
                   </tr>
-                ))}
+                ) : feedback.length > 0 ? (
+                  feedback.map((item) => {
+                    const visible = isLandingVisible(item.show_on_landing);
+                    const actionKey = `feedback-${item.feedback_id}`;
+                    return (
+                      <tr key={item.feedback_id}>
+                        <td className="admin-user-name">
+                          {item.user_name || `@${item.username}`}
+                        </td>
+                        <td>
+                          <StarRating rating={item.rating} />
+                        </td>
+                        <td className="admin-feedback-message">
+                          {item.comment}
+                        </td>
+                        <td>{formatDate(item.created_at)}</td>
+                        <td>
+                          <div className="admin-feedback-toggle-wrap">
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={visible}
+                              aria-label={`Show ${item.username}'s feedback on landing page`}
+                              className={`admin-feedback-toggle ${
+                                visible ? "is-on" : ""
+                              }`}
+                              onClick={() => updateFeedbackVisibility(item)}
+                              disabled={Boolean(pendingAction)}
+                            >
+                              <span />
+                            </button>
+                            <span
+                              className={`admin-toggle-label ${
+                                visible ? "is-on" : ""
+                              }`}
+                            >
+                              {pendingAction === actionKey
+                                ? "Saving..."
+                                : visible
+                                  ? "On"
+                                  : "Off"}
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td className="admin-table-empty" colSpan="5">
+                      No feedback has been submitted.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

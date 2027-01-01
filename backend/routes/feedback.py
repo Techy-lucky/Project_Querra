@@ -79,6 +79,7 @@ def get_public_feedback():
             FROM feedback
             JOIN users ON users.user_id = feedback.user_id
             WHERE feedback.status = 'approved'
+              AND feedback.show_on_landing = 1
             ORDER BY feedback.created_at DESC
             """
         )
