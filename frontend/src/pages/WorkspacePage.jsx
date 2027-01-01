@@ -1823,7 +1823,9 @@ export default function WorkspacePage() {
                       {isGeneralAi
                         ? `General AI · ${queryResult.execution_ms} ms`
                         : `${resRows.length.toLocaleString()} row${resRows.length === 1 ? "" : "s"}${
-                            queryResult.truncated ? " (showing first 1,000)" : ""
+                            queryResult.truncated
+                              ? ` (showing first ${(queryResult.max_rows || 1000).toLocaleString()})`
+                              : ""
                           } · ${queryResult.execution_ms} ms`}
                     </span>
                   </div>
