@@ -321,9 +321,26 @@ html.dark-mode textarea::placeholder {
 
 html.dark-mode input:-webkit-autofill,
 html.dark-mode input:-webkit-autofill:hover,
-html.dark-mode input:-webkit-autofill:focus {
-  -webkit-text-fill-color: #f1f5f9;
-  box-shadow: 0 0 0 100px #0f172a inset;
+html.dark-mode input:-webkit-autofill:focus,
+html.dark-mode input:-webkit-autofill:active {
+  -webkit-text-fill-color: #f1f5f9 !important;
+  color: #f1f5f9 !important;
+  caret-color: #f1f5f9 !important;
+  -webkit-box-shadow: 0 0 0 1000px #0f172a inset !important;
+  box-shadow: 0 0 0 1000px #0f172a inset !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+html.dark-mode input:autofill,
+html.dark-mode input:autofill:hover,
+html.dark-mode input:autofill:focus,
+html.dark-mode input:autofill:active {
+  -webkit-text-fill-color: #f1f5f9 !important;
+  color: #f1f5f9 !important;
+  caret-color: #f1f5f9 !important;
+  -webkit-box-shadow: 0 0 0 1000px #0f172a inset !important;
+  box-shadow: 0 0 0 1000px #0f172a inset !important;
+  transition: background-color 5000s ease-in-out 0s;
 }
 
 /* ===================================================
@@ -663,7 +680,7 @@ html.dark-mode .dash-secondary-btn:hover {
   color: #93c5fd;
 }
 
-/* Dark-mode autofill text, background, and cursor fix */
+/* Dark color scheme and input caret */
 .dark-mode {
   color-scheme: dark;
 }
@@ -671,28 +688,6 @@ html.dark-mode .dash-secondary-btn:hover {
 .dark-mode input,
 .dark-mode textarea {
   caret-color: #f1f5f9;
-}
-
-.dark-mode input:-webkit-autofill,
-.dark-mode input:-webkit-autofill:hover,
-.dark-mode input:-webkit-autofill:focus,
-.dark-mode input:-webkit-autofill:active {
-  -webkit-text-fill-color: #f1f5f9 !important;
-  color: #f1f5f9 !important;
-  caret-color: #f1f5f9 !important;
-  -webkit-box-shadow: 0 0 0 1000px #0f172a inset !important;
-  box-shadow: 0 0 0 1000px #0f172a inset !important;
-  transition: background-color 5000s ease-in-out 0s;
-}
-
-.dark-mode input:autofill,
-.dark-mode input:autofill:hover,
-.dark-mode input:autofill:focus,
-.dark-mode input:autofill:active {
-  -webkit-text-fill-color: #f1f5f9 !important;
-  color: #f1f5f9 !important;
-  caret-color: #f1f5f9 !important;
-  box-shadow: 0 0 0 1000px #0f172a inset !important;
 }
 
 /* User dashboard */
