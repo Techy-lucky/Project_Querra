@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import Logo from "../components/Logo";
 import ThemeToggle from "../components/ThemeToggle";
 import { apiRequest } from "../utils/apiClient";
+import { useAdminKey } from "../context/AdminKeyContext";
 import "../CSS/adminDashboard.css";
 
 function getAdminToken() {
@@ -117,6 +118,7 @@ function StarRating({ rating }) {
 
 function AdminDashboardPage() {
   const navigate = useNavigate();
+  const { clearAdminKey } = useAdminKey();
   const overviewRef = useRef(null);
   const usersRef = useRef(null);
   const feedbackRef = useRef(null);
@@ -216,6 +218,7 @@ function AdminDashboardPage() {
   function handleLogout() {
     try {
       window.localStorage.removeItem("querra-admin-token");
+      clearAdminKey();
       navigate("/admin/login", { replace: true });
     } catch {
       setLogoutError("Unable to clear the admin session in this browser.");

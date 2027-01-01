@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { apiRequest } from "../utils/apiClient";
 import Logo from "../components/Logo";
 import ThemeToggle from "../components/ThemeToggle";
+import { useAdminKey } from "../context/AdminKeyContext";
 
 function PasswordIcon({ visible }) {
   return visible ? (
@@ -42,23 +43,85 @@ function PasswordIcon({ visible }) {
 function AdminAuthPage({ mode }) {
   const isSignup = mode === "signup";
   const navigate = useNavigate();
+  const location = useLocation();
+  const {
+    secretKey: adminSecretKey,
+    setSecretKey: setAdminSecretKey,
+    verified: keyVerified,
+    setVerified: setKeyVerified,
+    clearAdminKey,
+  } = useAdminKey();
   const [fullName, setFullName] = useState("");
   const [usernameOrEmail, setUsernameOrEmail] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [adminSecretKey, setAdminSecretKey] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showAdminSecretKey, setShowAdminSecretKey] = useState(false);
-  const [keyVerified, setKeyVerified] = useState(isSignup);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [verifyingKey, setVerifyingKey] = useState(false);
+  const [checkingSavedKey, setCheckingSavedKey] = useState(
+    !isSignup &&
+      location.state?.verifySavedKey === true &&
+      Boolean(adminSecretKey) &&
+      !keyVerified,
+  );
+  const autoVerifyAttempted = useRef(false);
+
+  useEffect(() => {
+    if (
+      isSignup ||
+      location.state?.verifySavedKey !== true ||
+      !adminSecretKey ||
+      keyVerified ||
+      autoVerifyAttempted.current
+    ) {
+      setCheckingSavedKey(false);
+      return;
+    }
+
+    autoVerifyAttempted.current = true;
+    let cancelled = false;
+    setCheckingSavedKey(true);
+    apiRequest("/api/admin/verify-key", {
+      method: "POST",
+      body: { secret_key: adminSecretKey },
+    })
+      .then((result) => {
+        if (!cancelled) {
+          if (result.valid === true) {
+            setError("");
+            setKeyVerified(true);
+          } else {
+            setError("Invalid admin secret key.");
+          }
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err.message);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setCheckingSavedKey(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    adminSecretKey,
+    isSignup,
+    keyVerified,
+    location.state,
+    setKeyVerified,
+  ]);
 
   async function handleVerifyKey(event) {
     event.preventDefault();
     setError("");
-    setSuccess("");
 
     if (!adminSecretKey.trim()) {
       setError("Please enter the admin secret key.");
@@ -75,6 +138,7 @@ function AdminAuthPage({ mode }) {
         setError("Invalid admin secret key.");
         return;
       }
+      setError("");
       setKeyVerified(true);
     } catch (err) {
       setError(err.message);
@@ -86,7 +150,6 @@ function AdminAuthPage({ mode }) {
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
-    setSuccess("");
 
     if (!isSignup && !keyVerified) {
       setError("Verify the admin secret key before continuing.");
@@ -162,11 +225,8 @@ function AdminAuthPage({ mode }) {
         );
       }
       setPassword("");
-      if (isSignup) {
-        setSuccess("Admin account created. Your session is saved in this browser.");
-      } else {
-        navigate("/admin/dashboard", { replace: true });
-      }
+      clearAdminKey();
+      navigate("/admin/dashboard", { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -178,13 +238,18 @@ function AdminAuthPage({ mode }) {
     <div className="auth-page">
       <header className="auth-topbar">
         <div className="auth-topbar-inner">
-          <Link to="/" className="admin-auth-brand" aria-label="Querra Admin home">
+          <Link
+            to="/"
+            onClick={clearAdminKey}
+            className="admin-auth-brand"
+            aria-label="Querra Admin home"
+          >
             <Logo />
             <span className="admin-auth-brand-label">Admin</span>
           </Link>
           <div className="auth-topbar-right">
             <ThemeToggle />
-            <Link to="/" className="auth-back-link">
+            <Link to="/" onClick={clearAdminKey} className="auth-back-link">
               ← Back to Querra
             </Link>
           </div>
@@ -201,7 +266,7 @@ function AdminAuthPage({ mode }) {
                 ? "Admin Log In"
                 : "Admin Portal Access"}
           </h1>
-          {keyVerified && (
+          {(isSignup || keyVerified) && (
             <p className="auth-subheading">
               {isSignup
                 ? "Create an admin account to manage Querra."
@@ -214,15 +279,9 @@ function AdminAuthPage({ mode }) {
               {error}
             </div>
           )}
-          {success && (
-            <div className="admin-auth-success" role="status">
-              {success}
-            </div>
-          )}
-
-          {!keyVerified ? (
+          {!isSignup && !keyVerified && !checkingSavedKey ? (
             <form onSubmit={handleVerifyKey} className="auth-form">
-              <div className="auth-field">
+              <div className="auth-field admin-secret-key-field">
                 <label htmlFor="admin-secret-key" className="auth-label">
                   <span>Enter secret key to access admin panel</span>
                   <span className="admin-required-pill">Required</span>
@@ -268,6 +327,10 @@ function AdminAuthPage({ mode }) {
                 {verifyingKey ? "Verifying..." : "Verify Key"}
               </button>
             </form>
+          ) : checkingSavedKey ? (
+            <p className="auth-subheading" role="status">
+              Checking saved admin access...
+            </p>
           ) : (
             <>
               <form onSubmit={handleSubmit} className="auth-form">
@@ -369,7 +432,7 @@ function AdminAuthPage({ mode }) {
                   </div>
                 </div>
 
-                {isSignup && (
+                {isSignup && !keyVerified && (
                   <div className="auth-field">
                     <label
                       htmlFor="admin-signup-secret-key"
@@ -433,7 +496,12 @@ function AdminAuthPage({ mode }) {
                 {isSignup ? (
                   <>
                     Already have an admin account?{" "}
-                    <Link to="/admin/login">Admin Log In</Link>
+                    <Link
+                      to="/admin/login"
+                      state={{ verifySavedKey: true }}
+                    >
+                      Admin Log In
+                    </Link>
                   </>
                 ) : (
                   <>

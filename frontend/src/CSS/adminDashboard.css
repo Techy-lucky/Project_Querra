@@ -218,7 +218,7 @@
 
 .admin-dashboard-card {
   margin-top: 20px;
-  padding: 21px 22px 0;
+  padding: 21px 22px 16px;
   scroll-margin-top: 84px;
 }
 
@@ -535,7 +535,7 @@
 
 @media (max-width: 600px) {
   .admin-dashboard-card {
-    padding: 18px 14px 0;
+    padding: 18px 14px 16px;
   }
 
   .admin-dashboard-card-header {

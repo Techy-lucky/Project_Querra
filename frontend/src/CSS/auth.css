@@ -476,6 +476,10 @@
   gap: 8px;
 }
 
+.admin-auth-card .admin-secret-key-field {
+  gap: 10px;
+}
+
 .admin-required-pill {
   color: #b45309;
   background-color: #fffbeb;
