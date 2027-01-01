@@ -188,7 +188,11 @@ function AdminAuthPage({ mode }) {
         <section className="auth-card-single admin-auth-card">
           <span className="admin-portal-badge">ADMIN PORTAL</span>
           <h1 className="auth-heading">
-            {isSignup ? "Admin Sign Up" : "Admin Log In"}
+            {isSignup
+              ? "Admin Sign Up"
+              : keyVerified
+                ? "Admin Log In"
+                : "Admin Portal Access"}
           </h1>
           {keyVerified && (
             <p className="auth-subheading">
@@ -213,7 +217,7 @@ function AdminAuthPage({ mode }) {
             <form onSubmit={handleVerifyKey} className="auth-form">
               <div className="auth-field">
                 <label htmlFor="admin-secret-key" className="auth-label">
-                  <span>Admin Secret Key</span>
+                  <span>Enter secret key to access admin panel</span>
                   <span className="admin-required-pill">Required</span>
                 </label>
                 <div className="auth-password-wrap">

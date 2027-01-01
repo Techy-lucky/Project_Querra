@@ -4,6 +4,16 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { apiRequest } from "../utils/apiClient";
 
+function getAdminLinkDestination() {
+  try {
+    return window.localStorage.getItem("querra-admin-token")
+      ? "/admin/dashboard"
+      : "/admin/login";
+  } catch {
+    return "/admin/login";
+  }
+}
+
 function LandingPage() {
   const [feedbackList, setFeedbackList] = useState(null);
   const [feedbackError, setFeedbackError] = useState("");
@@ -709,7 +719,7 @@ function LandingPage() {
                     <p className="text-xs text-slate-500 mt-1">
                       Dashboards, Feedback &{" "}
                       <Link
-                        to="/admin/login"
+                        to={getAdminLinkDestination()}
                         className="hero-hidden-admin-link"
                       >
                         Admin
