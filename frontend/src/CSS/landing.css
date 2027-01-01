@@ -257,7 +257,7 @@
 /* Features section background pattern */
 .features-pattern {
   background-color: #f8fafc;
-  background-image: radial-gradient(rgba(37, 99, 235, 0.16) 1.5px, transparent 1.5px);
+  /* background-image: radial-gradient(rgba(37, 99, 235, 0.16) 1.5px, transparent 1.5px); */
   background-size: 22px 22px;
 }
 
