@@ -9,7 +9,7 @@ import pymysql
 from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, HTTPException, Path as PathParam, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import AliasChoices, BaseModel, EmailStr, Field
 
 from database.connection import get_db_connection
 from utils.security import (
@@ -33,7 +33,10 @@ class AdminSignupRequest(BaseModel):
     username: str = Field(min_length=3, max_length=30)
     email: EmailStr
     password: str = Field(min_length=6)
-    admin_secret_key: str = Field(min_length=1)
+    secret_key: str = Field(
+        min_length=1,
+        validation_alias=AliasChoices("secret_key", "admin_secret_key"),
+    )
 
 
 class AdminLoginRequest(BaseModel):
@@ -122,7 +125,7 @@ def verify_key(payload: AdminKeyVerificationRequest):
 
 @router.post("/signup", status_code=status.HTTP_201_CREATED)
 def signup_admin(payload: AdminSignupRequest):
-    verify_admin_secret(payload.admin_secret_key)
+    verify_admin_secret(payload.secret_key)
 
     full_name = payload.full_name.strip()
     username = payload.username.strip().lower()

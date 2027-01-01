@@ -662,3 +662,158 @@ html.dark-mode .dash-secondary-btn:hover {
   background-color: #273549;
   color: #93c5fd;
 }
+
+/* Dark-mode autofill text, background, and cursor fix */
+.dark-mode {
+  color-scheme: dark;
+}
+
+.dark-mode input,
+.dark-mode textarea {
+  caret-color: #f1f5f9;
+}
+
+.dark-mode input:-webkit-autofill,
+.dark-mode input:-webkit-autofill:hover,
+.dark-mode input:-webkit-autofill:focus,
+.dark-mode input:-webkit-autofill:active {
+  -webkit-text-fill-color: #f1f5f9 !important;
+  color: #f1f5f9 !important;
+  caret-color: #f1f5f9 !important;
+  -webkit-box-shadow: 0 0 0 1000px #0f172a inset !important;
+  box-shadow: 0 0 0 1000px #0f172a inset !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+.dark-mode input:autofill,
+.dark-mode input:autofill:hover,
+.dark-mode input:autofill:focus,
+.dark-mode input:autofill:active {
+  -webkit-text-fill-color: #f1f5f9 !important;
+  color: #f1f5f9 !important;
+  caret-color: #f1f5f9 !important;
+  box-shadow: 0 0 0 1000px #0f172a inset !important;
+}
+
+/* User dashboard */
+html.dark-mode .user-dashboard-tag,
+html.dark-mode .user-dashboard-pill,
+html.dark-mode .user-dashboard-mode-pill {
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+html.dark-mode .user-dashboard-table-pill {
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+html.dark-mode .user-dashboard-status-pill.is-success {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.32);
+}
+
+html.dark-mode .user-dashboard-status-pill.is-error,
+html.dark-mode .user-dashboard-error,
+html.dark-mode .user-dashboard-error-detail {
+  color: #fca5a5;
+}
+
+html.dark-mode .user-dashboard-status-pill.is-error {
+  background: rgba(220, 38, 38, 0.14);
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+html.dark-mode .user-dashboard-error {
+  background: rgba(220, 38, 38, 0.14);
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+html.dark-mode .user-dashboard-table-card,
+html.dark-mode .user-dashboard-modal,
+html.dark-mode .user-dashboard-sql-content {
+  color: #e2e8f0;
+  background: #131c31;
+  border-color: #263554;
+}
+
+html.dark-mode .user-dashboard-table-title-row h3,
+html.dark-mode .user-dashboard-empty h3,
+html.dark-mode .user-dashboard-modal h2,
+html.dark-mode .user-dashboard-sql-heading {
+  color: #f1f5f9;
+}
+
+html.dark-mode .user-dashboard-table-meta,
+html.dark-mode .user-dashboard-column-summary,
+html.dark-mode .user-dashboard-modal > p,
+html.dark-mode .user-dashboard-result-meta,
+html.dark-mode .user-dashboard-muted {
+  color: #94a3b8;
+}
+
+html.dark-mode .user-dashboard-empty {
+  color: #94a3b8;
+  background: #0f172a;
+  border-color: #334155;
+}
+
+html.dark-mode .user-dashboard-history-scroll,
+html.dark-mode .user-dashboard-result-table-scroll {
+  border-color: #263554;
+}
+
+html.dark-mode .user-dashboard-history-table thead {
+  background: #1b2640;
+}
+
+html.dark-mode .user-dashboard-history-table th {
+  color: #94a3b8;
+}
+
+html.dark-mode .user-dashboard-history-table td {
+  color: #cbd5e1;
+  border-top-color: #263554;
+}
+
+html.dark-mode .user-dashboard-sql-details summary {
+  color: #60a5fa;
+}
+
+html.dark-mode .user-dashboard-delete-btn,
+html.dark-mode .user-dashboard-rerun-btn,
+html.dark-mode .user-dashboard-copy-btn,
+html.dark-mode .user-dashboard-modal-close {
+  color: #e2e8f0;
+  background: #1e293b;
+  border-color: #334155;
+}
+
+html.dark-mode .user-dashboard-delete-btn {
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+html.dark-mode .user-dashboard-delete-btn:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.16);
+}
+
+html.dark-mode .user-dashboard-rerun-btn:hover:not(:disabled),
+html.dark-mode .user-dashboard-copy-btn:hover:not(:disabled) {
+  color: #93c5fd;
+  background: #273549;
+  border-color: #3b82f6;
+}
+
+html.dark-mode .user-dashboard-table-empty {
+  color: #94a3b8 !important;
+}
+
+html.dark-mode .user-dashboard-truncation {
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.3);
+}

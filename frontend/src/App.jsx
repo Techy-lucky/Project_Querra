@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
@@ -11,31 +11,7 @@ import NotFoundPage from "./pages/NotFoundPage";
 import AppNavbar from "./components/AppNavbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import WorkspacePage from "./pages/WorkspacePage";
-
-function AppPlaceholderPage({ eyebrow, title, description }) {
-  return (
-    <div className="app-page">
-      <AppNavbar />
-      <main className="app-container">
-        <p className="app-eyebrow">{eyebrow}</p>
-        <h1 className="app-title">{title}</h1>
-        <p className="app-subtitle">{description}</p>
-
-        <div className="dash-panel" style={{ marginTop: "24px" }}>
-          <div className="dash-empty-box">
-            <p className="dash-empty-title">Coming up next</p>
-            <p className="dash-empty-text">
-              This section will be built and connected to MySQL next.
-            </p>
-            <Link to="/workspace" className="dash-secondary-btn">
-              Go to Workspace
-            </Link>
-          </div>
-        </div>
-      </main>
-    </div>
-  );
-}
+import DashboardPage from "./pages/DashboardPage";
 
 function App() {
   return (
@@ -49,11 +25,7 @@ function App() {
           path="/dashboard"
           element={
             <ProtectedRoute>
-              <AppPlaceholderPage
-                eyebrow="Data Overview"
-                title="User Dashboard"
-                description="Your saved databases, tables, and query overview will appear here."
-              />
+              <DashboardPage />
             </ProtectedRoute>
           }
         />

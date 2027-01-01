@@ -49,7 +49,7 @@ function AdminAuthPage({ mode }) {
   const [adminSecretKey, setAdminSecretKey] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showAdminSecretKey, setShowAdminSecretKey] = useState(false);
-  const [keyVerified, setKeyVerified] = useState(false);
+  const [keyVerified, setKeyVerified] = useState(isSignup);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -88,8 +88,12 @@ function AdminAuthPage({ mode }) {
     setError("");
     setSuccess("");
 
-    if (!keyVerified) {
+    if (!isSignup && !keyVerified) {
       setError("Verify the admin secret key before continuing.");
+      return;
+    }
+    if (isSignup && !adminSecretKey.trim()) {
+      setError("Please enter the Admin Secret Key.");
       return;
     }
 
@@ -132,7 +136,7 @@ function AdminAuthPage({ mode }) {
           username: cleanUsername,
           email: cleanEmail,
           password,
-          admin_secret_key: adminSecretKey,
+          secret_key: adminSecretKey.trim(),
         }
       : {
           username_or_email: cleanUsernameOrEmail,
@@ -353,6 +357,51 @@ function AdminAuthPage({ mode }) {
                     </button>
                   </div>
                 </div>
+
+                {isSignup && (
+                  <div className="auth-field">
+                    <label
+                      htmlFor="admin-signup-secret-key"
+                      className="auth-label"
+                    >
+                      <span>Admin Secret Key</span>
+                      <span className="admin-required-pill">Required</span>
+                    </label>
+                    <div className="auth-password-wrap">
+                      <input
+                        id="admin-signup-secret-key"
+                        type={showAdminSecretKey ? "text" : "password"}
+                        value={adminSecretKey}
+                        onChange={(event) => {
+                          setAdminSecretKey(event.target.value);
+                          setError("");
+                        }}
+                        className="auth-input"
+                        autoComplete="off"
+                        aria-required="true"
+                      />
+                      <button
+                        type="button"
+                        className="auth-eye-btn"
+                        onClick={() =>
+                          setShowAdminSecretKey((visible) => !visible)
+                        }
+                        aria-label={
+                          showAdminSecretKey
+                            ? "Hide admin secret key"
+                            : "Show admin secret key"
+                        }
+                        title={
+                          showAdminSecretKey
+                            ? "Hide admin secret key"
+                            : "Show admin secret key"
+                        }
+                      >
+                        <PasswordIcon visible={showAdminSecretKey} />
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <button
                   type="submit"
