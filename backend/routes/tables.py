@@ -45,11 +45,6 @@ DATETIME_FORMATS = (
 )
 
 
-class RenameDatabaseRequest(BaseModel):
-    db_name: str = Field(min_length=1, max_length=100)
-    description: str = Field(default="", max_length=255)
-
-
 class ColumnDef(BaseModel):
     column_name: str = Field(min_length=1, max_length=100)
     data_type: str = Field(default="VARCHAR(255)")
@@ -318,58 +313,6 @@ def get_user_database(current_user: dict = Depends(get_current_user)):
                 db_info["created_at"].isoformat() if db_info.get("created_at") else None
             ),
         }
-    }
-
-
-@router.put("/database")
-def rename_user_database_label(
-    payload: RenameDatabaseRequest,
-    current_user: dict = Depends(get_current_user),
-):
-    """Rename the display label in user_databases (physical MySQL DB name stays linked safely)."""
-    db_name = payload.db_name.strip()
-    description = payload.description.strip()
-    if not db_name:
-        raise HTTPException(status_code=400, detail="Database label cannot be empty.")
-
-    connection = None
-    cursor = None
-    try:
-        connection = get_db_connection()
-        cursor = connection.cursor()
-        db_info = ensure_user_mysql_db(
-            cursor, current_user["user_id"], current_user["username"]
-        )
-        cursor.execute(
-            """
-            UPDATE user_databases
-            SET db_name = %s, description = %s
-            WHERE db_id = %s AND user_id = %s
-            """,
-            (db_name, description, db_info["db_id"], current_user["user_id"]),
-        )
-        connection.commit()
-    except pymysql.err.IntegrityError:
-        if connection is not None and connection.open:
-            connection.rollback()
-        raise HTTPException(
-            status_code=409,
-            detail=f'A database label named "{db_name}" already exists.',
-        )
-    finally:
-        if cursor is not None:
-            cursor.close()
-        if connection is not None and connection.open:
-            connection.close()
-
-    return {
-        "message": f'Database display label updated to "{db_name}".',
-        "database": {
-            "db_id": db_info["db_id"],
-            "db_name": db_name,
-            "mysql_db_name": db_info["mysql_db_name"],
-            "description": description,
-        },
     }
 
 

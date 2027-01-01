@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import * as XLSX from "xlsx";
 import { useAuth } from "../context/AuthContext";
 import "../CSS/workspace.css";
@@ -303,6 +304,8 @@ function QueryBar({ onRun, disabled, loading, placeholder }) {
 
 export default function WorkspacePage() {
   const { token, user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTableHandled = useRef(null);
 
   // Local upload / paste state
   const [sheets, setSheets] = useState({});
@@ -440,21 +443,57 @@ export default function WorkspacePage() {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) return [];
+      if (!res.ok) {
+        throw new Error(data.detail || "Could not load saved tables.");
+      }
       const list = data.tables || [];
       setSavedTables(list);
       setUserMysqlDb(data.mysql_db_name || user?.mysql_db_name || "");
+
+      const requestedTableId = searchParams.get("tableId");
+      if (
+        requestedTableId &&
+        requestedTableHandled.current !== requestedTableId
+      ) {
+        requestedTableHandled.current = requestedTableId;
+        const parsedTableId = Number(requestedTableId);
+        const requestedTable = list.find(
+          (table) => Number(table.table_id) === parsedTableId,
+        );
+        const nextSearchParams = new URLSearchParams(searchParams);
+        nextSearchParams.delete("tableId");
+        setSearchParams(nextSearchParams, { replace: true });
+
+        if (Number.isInteger(parsedTableId) && requestedTable) {
+          setQuerySource(`table:${requestedTable.table_id}`);
+          await loadSavedTableRows(requestedTable.table_id, 1);
+        } else {
+          setError("The selected saved table is no longer available.");
+        }
+      }
       return list;
     } catch (err) {
       console.error(err);
+      setError(err.message || "Could not load saved tables.");
       return [];
     }
   }
 
   useEffect(() => {
-    if (token) {
-      refreshSavedTables();
+    if (!token) {
+      return undefined;
     }
+
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        void refreshSavedTables();
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
