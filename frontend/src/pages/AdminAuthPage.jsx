@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../utils/apiClient";
 import Logo from "../components/Logo";
 import ThemeToggle from "../components/ThemeToggle";
@@ -41,6 +41,7 @@ function PasswordIcon({ visible }) {
 
 function AdminAuthPage({ mode }) {
   const isSignup = mode === "signup";
+  const navigate = useNavigate();
   const [fullName, setFullName] = useState("");
   const [usernameOrEmail, setUsernameOrEmail] = useState("");
   const [email, setEmail] = useState("");
@@ -153,12 +154,12 @@ function AdminAuthPage({ mode }) {
           "Admin authentication succeeded, but this browser could not save the admin session.",
         );
       }
-      setSuccess(
-        isSignup
-          ? "Admin account created. Your session is saved in this browser."
-          : "Admin login successful. Your session is saved in this browser.",
-      );
       setPassword("");
+      if (isSignup) {
+        setSuccess("Admin account created. Your session is saved in this browser.");
+      } else {
+        navigate("/admin/dashboard", { replace: true });
+      }
     } catch (err) {
       setError(err.message);
     } finally {

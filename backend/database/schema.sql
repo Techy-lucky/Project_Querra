@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS feedback (
   rating TINYINT NOT NULL,
   comment TEXT NOT NULL,
   status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
+  show_on_landing TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CHECK (rating >= 1 AND rating <= 5),
   FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
