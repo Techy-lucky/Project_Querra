@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from database.connection import test_db_connection
 from routes.auth import router as auth_router
+from routes.admin import router as admin_router
 from routes.profile import router as profile_router
 from routes.query import router as query_router
 from routes.feedback import router as feedback_router
@@ -33,6 +34,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(admin_router)
 app.include_router(profile_router)
 app.include_router(feedback_router)
 
