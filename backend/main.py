@@ -33,12 +33,9 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
-<<<<<<< HEAD
 app.include_router(tables_router)
 app.include_router(query_router)
-=======
 app.include_router(admin_router)
->>>>>>> admin-login-signup
 app.include_router(profile_router)
 app.include_router(feedback_router)
 
