@@ -4,7 +4,12 @@ import pymysql
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, EmailStr
-from database.connection import get_db_connection
+from database.connection import (
+    drop_user_mysql_db,
+    ensure_user_mysql_db,
+    get_db_connection,
+    get_user_mysql_db_name,
+)
 from utils.security import (
     create_access_token,
     decode_access_token,
@@ -30,6 +35,10 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class DeleteAccountRequest(BaseModel):
+    password: str
+
+
 def serialize_user(row: dict) -> dict:
     """Return safe user fields without password_hash."""
     created_at = row.get("created_at")
@@ -38,6 +47,7 @@ def serialize_user(row: dict) -> dict:
         "full_name": row["full_name"],
         "username": row["username"],
         "email": row["email"],
+        "mysql_db_name": get_user_mysql_db_name(row["username"]),
         "status": row["status"],
         "queries_count": row["queries_count"],
         "created_at": created_at.isoformat() if created_at else None,
@@ -180,9 +190,12 @@ def signup(payload: SignupRequest):
             """,
             (full_name, username, email, password_hash),
         )
+        new_user_id = cursor.lastrowid
+
+        # Automatically create personal MySQL database: querra_user_<username>
+        ensure_user_mysql_db(cursor, new_user_id, username)
         connection.commit()
 
-        new_user_id = cursor.lastrowid
         cursor.execute(
             """
             SELECT user_id, full_name, username, email, status, queries_count, created_at
@@ -240,23 +253,27 @@ def login(payload: LoginRequest):
             (identifier, identifier),
         )
         user = cursor.fetchone()
+
+        if not user or not verify_password(password, user["password_hash"]):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid email/username or password.",
+            )
+
+        if user["status"] == "blocked":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Your account has been blocked by the administrator.",
+            )
+
+        # Ensure personal MySQL database exists even for accounts created earlier
+        ensure_user_mysql_db(cursor, user["user_id"], user["username"])
+        connection.commit()
     finally:
         if cursor is not None:
             cursor.close()
         if connection is not None and connection.open:
             connection.close()
-
-    if not user or not verify_password(password, user["password_hash"]):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email/username or password.",
-        )
-
-    if user["status"] == "blocked":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Your account has been blocked by the administrator.",
-        )
 
     token = create_access_token(user["user_id"], role="user")
     return {
@@ -269,3 +286,38 @@ def login(payload: LoginRequest):
 @router.get("/me")
 def get_me(current_user: dict = Depends(get_current_user)):
     return {"user": current_user}
+
+
+@router.delete("/account")
+def delete_my_account(
+    payload: DeleteAccountRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    """Verify password, drop the user's personal MySQL DB, and cascade-delete their account."""
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        cursor.execute(
+            "SELECT password_hash, username FROM users WHERE user_id = %s LIMIT 1",
+            (current_user["user_id"],),
+        )
+        user_row = cursor.fetchone()
+        if not user_row or not verify_password(payload.password, user_row["password_hash"]):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Incorrect password. Account was not deleted.",
+            )
+
+        # Drop personal MySQL database first, then delete user row (cascades metadata in querra_db)
+        drop_user_mysql_db(cursor, user_row["username"])
+        cursor.execute("DELETE FROM users WHERE user_id = %s", (current_user["user_id"],))
+        connection.commit()
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.open:
+            connection.close()
+
+    return {"message": "Your account and personal database have been deleted."}
