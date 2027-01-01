@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from database.connection import get_db_connection
+from database.connection import get_db_connection, get_user_mysql_db_name
 from routes.auth import get_current_user
 
 router = APIRouter(prefix="/api/dashboard", tags=["Dashboard"])
@@ -59,7 +59,7 @@ def get_dashboard_summary(current_user: dict = Depends(get_current_user)):
             "active_database": (
                 {
                     "db_id": database["db_id"],
-                    "db_name": database["db_name"],
+                    "db_name": get_user_mysql_db_name(current_user["username"]),
                     "description": database.get("description") or "",
                     "created_at": (
                         database["created_at"].isoformat()

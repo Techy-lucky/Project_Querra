@@ -215,8 +215,11 @@ function DashboardPage() {
     }
   }
 
-  const activeDatabaseName =
-    summary?.active_database?.db_name || "No database available";
+  const activeDatabaseName = summaryLoading
+    ? "Loading..."
+    : summaryError
+      ? "Unavailable"
+      : summary?.active_database?.db_name || "No database available";
   const rerunColumns = (rerunState?.result?.columns || [])
     .map((column, index) => ({ column, index }))
     .filter(
@@ -260,14 +263,20 @@ function DashboardPage() {
             <p className="dash-stat-value">
               {summaryLoading
                 ? "..."
-                : formatNumber(summary?.saved_tables_count)}
+                : summaryError
+                  ? "—"
+                  : formatNumber(summary?.saved_tables_count)}
             </p>
             <p className="dash-stat-note">Tables in your personal database</p>
           </article>
           <article className="dash-stat-card">
             <p className="dash-stat-label">Total Rows Stored</p>
             <p className="dash-stat-value">
-              {summaryLoading ? "..." : formatNumber(summary?.total_rows_stored)}
+              {summaryLoading
+                ? "..."
+                : summaryError
+                  ? "—"
+                  : formatNumber(summary?.total_rows_stored)}
             </p>
             <p className="dash-stat-note">Across your saved tables</p>
           </article>
@@ -276,7 +285,9 @@ function DashboardPage() {
             <p className="dash-stat-value">
               {summaryLoading
                 ? "..."
-                : formatNumber(summary?.total_queries_executed)}
+                : summaryError
+                  ? "—"
+                  : formatNumber(summary?.total_queries_executed)}
             </p>
             <p className="dash-stat-note">Successful workspace queries</p>
           </article>
@@ -311,6 +322,10 @@ function DashboardPage() {
 
           {tablesLoading ? (
             <div className="user-dashboard-empty">Loading saved tables...</div>
+          ) : tablesError ? (
+            <div className="user-dashboard-empty">
+              Saved tables are unavailable until the request succeeds.
+            </div>
           ) : visibleTables.length ? (
             <div className="user-dashboard-table-list">
               {visibleTables.map((table) => {
@@ -353,7 +368,9 @@ function DashboardPage() {
                     <div className="user-dashboard-table-actions">
                       <Link
                         className="dash-secondary-btn"
-                        to="/workspace"
+                        to={`/workspace?tableId=${encodeURIComponent(
+                          table.table_id,
+                        )}`}
                         title={`Open ${table.table_name} in Workspace`}
                       >
                         Open in Workspace
@@ -434,6 +451,12 @@ function DashboardPage() {
                   <tr>
                     <td className="user-dashboard-table-empty" colSpan="9">
                       Loading query history...
+                    </td>
+                  </tr>
+                ) : historyError ? (
+                  <tr>
+                    <td className="user-dashboard-table-empty" colSpan="9">
+                      Query history is unavailable until the request succeeds.
                     </td>
                   </tr>
                 ) : history.length ? (
