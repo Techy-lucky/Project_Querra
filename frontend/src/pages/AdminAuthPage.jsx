@@ -60,7 +60,7 @@ function AdminAuthPage({ mode }) {
     setError("");
     setSuccess("");
 
-    if (!adminSecretKey) {
+    if (!adminSecretKey.trim()) {
       setError("Please enter the admin secret key.");
       return;
     }
@@ -102,8 +102,8 @@ function AdminAuthPage({ mode }) {
     const cleanEmail = email.trim().toLowerCase();
     const cleanUsername = usernameOrEmail.trim().toLowerCase();
 
-    if (isSignup && cleanName.length < 2) {
-      setError("Please enter your full name.");
+    if (isSignup && (cleanName.length < 2 || cleanName.length > 100)) {
+      setError("Full name must be between 2 and 100 characters.");
       return;
     }
     if (isSignup && !/^[a-z0-9_]{3,30}$/.test(cleanUsername)) {
@@ -112,12 +112,19 @@ function AdminAuthPage({ mode }) {
       );
       return;
     }
-    if (isSignup && !cleanEmail) {
-      setError("Please enter your email address.");
+    if (
+      isSignup &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)
+    ) {
+      setError("Please enter a valid email address.");
       return;
     }
     if (!isSignup && !cleanUsernameOrEmail) {
       setError("Please enter your admin username or email.");
+      return;
+    }
+    if (!password.trim()) {
+      setError("Please enter a password.");
       return;
     }
     if (password.length < 6) {
@@ -188,7 +195,11 @@ function AdminAuthPage({ mode }) {
         <section className="auth-card-single admin-auth-card">
           <span className="admin-portal-badge">ADMIN PORTAL</span>
           <h1 className="auth-heading">
-            {isSignup ? "Admin Sign Up" : "Admin Log In"}
+            {isSignup
+              ? "Admin Sign Up"
+              : keyVerified
+                ? "Admin Log In"
+                : "Admin Portal Access"}
           </h1>
           {keyVerified && (
             <p className="auth-subheading">
@@ -213,7 +224,7 @@ function AdminAuthPage({ mode }) {
             <form onSubmit={handleVerifyKey} className="auth-form">
               <div className="auth-field">
                 <label htmlFor="admin-secret-key" className="auth-label">
-                  <span>Admin Secret Key</span>
+                  <span>Enter secret key to access admin panel</span>
                   <span className="admin-required-pill">Required</span>
                 </label>
                 <div className="auth-password-wrap">

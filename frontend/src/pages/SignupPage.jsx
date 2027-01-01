@@ -76,6 +76,11 @@ function SignupPage() {
       return;
     }
 
+    if (cleanName.length > 100) {
+      setError("Full name must be 100 characters or fewer.");
+      return;
+    }
+
     if (!/^[a-z0-9_]{3,30}$/.test(cleanUsername)) {
       setError(
         "Username must be 3 to 30 characters with only letters, numbers, and underscores.",
@@ -83,13 +88,23 @@ function SignupPage() {
       return;
     }
 
-    if (!cleanEmail) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setError("Please enter a valid email address.");
+      return;
+    }
+
+    if (!password.trim()) {
+      setError("Please enter a password.");
       return;
     }
 
     if (password.length < 6) {
       setError("Password must be at least 6 characters long.");
+      return;
+    }
+
+    if (new TextEncoder().encode(password).length > 72) {
+      setError("Password must not exceed 72 bytes.");
       return;
     }
 

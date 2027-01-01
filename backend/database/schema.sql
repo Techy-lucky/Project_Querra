@@ -38,6 +38,8 @@ CREATE TABLE IF NOT EXISTS user_databases (
 );
 
 -- 4. Sheets/tables (Excel upload, paste, or manual creation + CRUD)
+-- Physical tables are created per user by routes/tables.py in querra_user_<username>;
+-- each has a generated _querra_id plus user-defined columns, so they are not listed here.
 CREATE TABLE IF NOT EXISTS user_tables (
   table_id INT AUTO_INCREMENT PRIMARY KEY,
   db_id INT NOT NULL,

@@ -489,6 +489,12 @@ function AdminDashboardPage() {
                       Loading users...
                     </td>
                   </tr>
+                ) : usersError ? (
+                  <tr>
+                    <td className="admin-table-empty" colSpan="6">
+                      Users are unavailable until the request succeeds.
+                    </td>
+                  </tr>
                 ) : users.length > 0 ? (
                   users.map((user) => {
                     const blocked = user.status === "blocked";
@@ -589,6 +595,12 @@ function AdminDashboardPage() {
                   <tr>
                     <td className="admin-table-empty" colSpan="5">
                       Loading feedback...
+                    </td>
+                  </tr>
+                ) : feedbackError ? (
+                  <tr>
+                    <td className="admin-table-empty" colSpan="5">
+                      Feedback is unavailable until the request succeeds.
                     </td>
                   </tr>
                 ) : feedback.length > 0 ? (

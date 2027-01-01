@@ -3,7 +3,7 @@ import time
 from typing import Any, List, Optional
 
 import pymysql
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from database.connection import get_db_connection
@@ -104,12 +104,13 @@ def validate_readonly_sql(raw_sql: str, allowed_db: str, allowed_table: str) -> 
         raise ValueError("Blocked: SQL comments are not allowed.")
 
     no_strings = re.sub(r"'(?:''|\\.|[^'\\])*'", "''", sql)
+    no_strings_or_idents = re.sub(r"`[^`]*`", "``", no_strings)
 
     if not re.match(r"^\s*select\b", no_strings, re.IGNORECASE):
         raise ValueError("Blocked: only read-only SELECT queries are allowed.")
 
     for kw in FORBIDDEN_SQL_KEYWORDS:
-        if re.search(rf"\b{kw}\b", no_strings, re.IGNORECASE):
+        if re.search(rf"\b{kw}\b", no_strings_or_idents, re.IGNORECASE):
             raise ValueError(f'Blocked unsafe SQL keyword "{kw.upper()}".')
 
     if re.search(r"\bfor\s+update\b", no_strings, re.IGNORECASE):
@@ -425,7 +426,22 @@ def run_mysql_text_to_sql(
         table, columns = fetch_owned_table_and_columns(
             dict_cursor, payload.table_id, user_id
         )
-        _, _, allowed_db, allowed_tbl = qualify_table_ref(table["mysql_table_name"])
+        fqn_sql, _, allowed_db, allowed_tbl = qualify_table_ref(
+            table["mysql_table_name"]
+        )
+        sample_values = {column["column_name"]: [] for column in columns}
+        dict_cursor.execute(f"SELECT * FROM {fqn_sql} LIMIT 3")
+        for sample_row in dict_cursor.fetchall():
+            for column in columns:
+                column_name = column["column_name"]
+                value = sample_row.get(column_name)
+                if value is None:
+                    continue
+
+                sample = str(value).strip()[:40]
+                samples = sample_values[column_name]
+                if sample and sample not in samples and len(samples) < 2:
+                    samples.append(sample)
 
         raw_sql = generate_mysql_query(
             mysql_db_name=allowed_db,
@@ -433,6 +449,7 @@ def run_mysql_text_to_sql(
             display_table_name=table["table_name"],
             columns=columns,
             question=question,
+            sample_values=sample_values,
         )
         safe_sql = validate_readonly_sql(raw_sql, allowed_db, allowed_tbl)
         generated_sql = safe_sql
@@ -541,7 +558,6 @@ def run_mysql_text_to_sql(
 # Ready for User Dashboard (not rendered in Workspace)
 @router.get("/history")
 def get_query_history(
-    limit: int = Query(default=20, ge=1, le=100),
     current_user: dict = Depends(get_current_user),
 ):
     connection = None
@@ -556,9 +572,8 @@ def get_query_history(
             FROM query_history
             WHERE user_id = %s
             ORDER BY history_id DESC
-            LIMIT %s
             """,
-            (current_user["user_id"], limit),
+            (current_user["user_id"],),
         )
         rows = cursor.fetchall()
     finally:

@@ -817,13 +817,14 @@ def delete_table(
         )
         fqn_sql, _, _, _ = qualify_table_ref(table["mysql_table_name"])
 
+        cursor.execute(f"DROP TABLE IF EXISTS {fqn_sql}")
+
         cursor.execute(
             "DELETE FROM user_tables WHERE table_id = %s AND user_id = %s",
             (table_id, current_user["user_id"]),
         )
         connection.commit()
 
-        cursor.execute(f"DROP TABLE IF EXISTS {fqn_sql}")
         return {"message": f'Table "{table["table_name"]}" deleted.'}
     finally:
         if cursor is not None:
